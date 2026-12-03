@@ -1,0 +1,2664 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shift Pace — Monthly Hours Tracker</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font for clean Material Design 3 typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configure Tailwind with Material Design 3 inspired tokens and Inter font
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            md: {
+              surface: '#0B0F17',
+              surfaceContainerLow: '#111827',
+              surfaceContainer: '#161F30',
+              surfaceContainerHigh: '#1E293B',
+              surfaceContainerHighest: '#273549',
+              primary: '#7DD3FC',
+              primaryContainer: '#0C4A6E',
+              onPrimary: '#041C2C',
+              onPrimaryContainer: '#E0F2FE',
+              secondary: '#A5B4FC',
+              secondaryContainer: '#312E81',
+              tertiary: '#6EE7B7',
+              tertiaryContainer: '#064E3B',
+              outline: '#334155',
+              outlineVariant: '#1E293B',
+              onSurface: '#F8FAFC',
+              onSurfaceVariant: '#94A3B8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle scrollbar and numeric input cleanup */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0B0F17;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-md-surface text-md-onSurface min-h-screen flex flex-col items-center selection:bg-md-primary selection:text-md-onPrimary">
+
+  <!-- Mobile App Container (Responsive from narrow mobile up to comfortable tablet/desktop card) -->
+  <div class="w-full max-w-md md:max-w-2xl min-h-screen flex flex-col bg-md-surface md:my-6 md:min-h-0 md:rounded-[28px] md:border md:border-md-outlineVariant md:shadow-2xl overflow-hidden">
+
+    <!-- Top Material App Bar -->
+    <header class="sticky top-0 z-20 bg-md-surface/95 backdrop-blur-md border-b border-md-outlineVariant px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- App Icon Badge -->
+        <div class="w-10 h-10 rounded-2xl bg-md-primaryContainer border border-sky-400/20 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-md-primary" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-md-onSurface truncate">Shift Pace</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-md-primaryContainer text-md-onPrimaryContainer border border-sky-400/20 shrink-0">
+              APK Web
+            </span>
+          </div>
+          <p class="text-xs text-md-onSurfaceVariant truncate">Monthly 173.33h Target &amp; Pace Calculator</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Calendar Lookup, Target Settings & Reset -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="openCalendarModalBtn"
+          type="button"
+          title="Lookup Calendar Shifts"
+          class="px-3 py-2 rounded-2xl bg-md-primaryContainer hover:brightness-110 active:scale-95 text-md-onPrimaryContainer border border-sky-400/25 text-xs font-bold flex items-center gap-1.5 transition"
+        >
+          <svg class="w-4 h-4 text-md-primary shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="hidden sm:inline">Calendar</span>
+        </button>
+
+        <button
+          id="toggleTargetBtn"
+          type="button"
+          title="Adjust Monthly Target Hours"
+          class="p-2.5 rounded-full bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest active:scale-95 text-md-onSurfaceVariant hover:text-md-onSurface transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+
+        <button
+          id="resetMonthBtn"
+          type="button"
+          title="Reset Month Data"
+          class="p-2.5 rounded-full bg-md-surfaceContainerHigh hover:bg-rose-950/70 active:scale-95 text-md-onSurfaceVariant hover:text-rose-300 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Inline Status Banner (replaces alert/confirm cleanly) -->
+    <div id="statusBanner" class="hidden mx-4 sm:mx-6 mt-3 px-4 py-3 rounded-2xl border text-xs sm:text-sm flex items-center justify-between gap-3 animate-fade-up">
+      <span id="statusBannerText" class="font-medium"></span>
+      <div id="statusBannerActions" class="flex items-center gap-2 shrink-0"></div>
+    </div>
+
+    <!-- Collapsible Target Hours Customizer -->
+    <section id="targetSettingsPanel" class="hidden mx-4 sm:mx-6 mt-4 p-4 rounded-3xl bg-md-surfaceContainer border border-md-outline animate-fade-up">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <label for="targetHoursInput" class="text-xs font-semibold uppercase tracking-wider text-md-primary">
+          Monthly Target Hours
+        </label>
+        <button
+          id="defaultTargetBtn"
+          type="button"
+          class="text-xs font-semibold px-2.5 py-1 rounded-full bg-md-primaryContainer text-md-onPrimaryContainer hover:brightness-110 transition"
+        >
+          Reset to 173.33h
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <input
+          id="targetHoursInput"
+          type="number"
+          step="0.01"
+          min="1"
+          max="1000"
+          class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-4 py-2.5 text-base font-bold tabular-nums text-md-onSurface focus:outline-none focus:border-md-primary"
+        />
+        <span class="text-sm font-semibold text-md-onSurfaceVariant px-2">hrs</span>
+      </div>
+      <p class="text-[11px] text-md-onSurfaceVariant mt-2">
+        Standard full-time monthly equivalent is <span class="text-md-onSurface font-semibold">173.33 hours</span> (40h × 52 ÷ 12).
+      </p>
+
+      <!-- Default Hourly Pay Rate & Currency in Settings -->
+      <div class="mt-4 pt-4 border-t border-md-outlineVariant grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2">
+          <label for="defaultPayRateInput" class="block text-xs font-semibold uppercase tracking-wider text-md-tertiary mb-1.5">
+            Default Hourly Pay Rate
+          </label>
+          <div class="flex items-center gap-2">
+            <span id="settingsCurrencySymbol" class="text-base font-bold text-md-tertiary px-2">£</span>
+            <input
+              id="defaultPayRateInput"
+              type="number"
+              step="0.01"
+              min="0"
+              max="5000"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-4 py-2.5 text-base font-bold tabular-nums text-md-onSurface focus:outline-none focus:border-md-primary"
+            />
+            <span class="text-xs font-semibold text-md-onSurfaceVariant px-1.5">/ hr</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="currencySelectInput" class="block text-xs font-semibold uppercase tracking-wider text-md-onSurfaceVariant mb-1.5">
+            Currency
+          </label>
+          <select
+            id="currencySelectInput"
+            class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-3 py-2.5 text-sm font-bold text-md-onSurface focus:outline-none focus:border-md-primary"
+          >
+            <option value="£">GBP (£)</option>
+            <option value="$">USD ($)</option>
+            <option value="€">EUR (€)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 sm:px-6 py-4 space-y-4 pb-8">
+
+      <!-- SHIFT LOG ENTRIES (MOVED TO TOP FOR QUICK ACCESS) -->
+      <section class="p-4 sm:p-5 rounded-3xl bg-md-surfaceContainer border border-md-outline space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-md-onSurface">Shift Log Entries</h2>
+            <p class="text-xs text-md-onSurfaceVariant">Clock in/out on shifts or log hours manually</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="headerClockInBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Clock In
+            </button>
+            <span id="logCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-md-surfaceContainerHigh text-md-onSurfaceVariant tabular-nums">
+              0 logs
+            </span>
+          </div>
+        </div>
+
+        <!-- Active Clocked-In Shift Banner -->
+        <div id="activeClockBanner" class="hidden p-4 rounded-2xl bg-emerald-950/60 border border-emerald-400/40 space-y-3 animate-fade-up">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Shift Clocked In</span>
+              <span id="activeShiftDateBadge" class="text-xs font-medium text-emerald-100/80 tabular-nums"></span>
+            </div>
+            <div id="activeLiveTimer" class="text-lg sm:text-xl font-extrabold tabular-nums text-emerald-300">
+              00:00:00
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/80">
+            <span id="activeShiftMeta" class="truncate">Started at --:--</span>
+            <span id="activeShiftLiveHours" class="font-bold tabular-nums text-emerald-200">+0.00 hrs running · £0.00</span>
+          </div>
+          <button
+            id="bannerClockOutBtn"
+            type="button"
+            class="w-full min-h-[44px] rounded-2xl bg-rose-500 hover:bg-rose-400 active:scale-[0.99] text-white font-bold text-sm px-4 py-2.5 flex items-center justify-center gap-2 shadow-sm transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 10h6v4H9z" />
+            </svg>
+            Clock Out &amp; Save Hours
+          </button>
+        </div>
+
+        <!-- Add Shift Entry Form -->
+        <form id="addShiftLogForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-4">
+            <label for="logDateInput" class="sr-only">Date</label>
+            <input
+              id="logDateInput"
+              type="date"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-3 py-3 text-xs sm:text-sm text-md-onSurface focus:outline-none focus:border-md-primary"
+            />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="logStartTimeInput" class="block sm:sr-only text-[11px] font-semibold text-md-onSurfaceVariant mb-1 sm:mb-0">Start Time</label>
+            <input
+              id="logStartTimeInput"
+              type="time"
+              aria-label="Shift Start Time"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-3 py-3 text-xs sm:text-sm font-semibold tabular-nums text-md-onSurface focus:outline-none focus:border-md-primary"
+            />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="logEndTimeInput" class="block sm:sr-only text-[11px] font-semibold text-md-onSurfaceVariant mb-1 sm:mb-0">Finish Time</label>
+            <input
+              id="logEndTimeInput"
+              type="time"
+              aria-label="Shift Finish Time"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-3 py-3 text-xs sm:text-sm font-semibold tabular-nums text-md-onSurface focus:outline-none focus:border-md-primary"
+            />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="logHoursInput" class="sr-only">Hours Worked</label>
+            <input
+              id="logHoursInput"
+              type="number"
+              step="0.05"
+              min="0"
+              max="36"
+              placeholder="Hours (auto from times)"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline px-3.5 py-3 text-sm font-semibold tabular-nums text-md-onSurface placeholder:text-md-onSurfaceVariant/70 focus:outline-none focus:border-md-primary"
+            />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="logRateInput" class="sr-only">Hourly Pay Rate for Shift</label>
+            <div class="relative flex items-center">
+              <span id="formRateCurrencyPrefix" class="absolute left-3.5 text-xs font-bold text-md-tertiary pointer-events-none">£</span>
+              <input
+                id="logRateInput"
+                type="number"
+                step="0.01"
+                min="0"
+                max="5000"
+                placeholder="Rate/hr"
+                class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outline pl-7 pr-11 py-3 text-sm font-semibold tabular-nums text-md-onSurface placeholder:text-md-onSurfaceVariant/70 focus:outline-none focus:border-md-primary"
+              />
+              <span class="absolute right-3 text-[11px] font-semibold text-md-onSurfaceVariant pointer-events-none">/h</span>
+            </div>
+          </div>
+          <div class="sm:col-span-4">
+            <label for="logNoteInput" class="sr-only">Shift Note</label>
+            <input
+              id="logNoteInput"
+              type="text"
+              maxlength="80"
+              placeholder="Note (e.g., Night shift)"
+              class="w-full rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant px-3.5 py-3 text-xs sm:text-sm text-md-onSurface placeholder:text-md-onSurfaceVariant/60 focus:outline-none focus:border-md-primary"
+            />
+          </div>
+          <div class="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 text-[11px] text-md-onSurfaceVariant px-1">
+            <span id="timeDurationPreview" class="tabular-nums">
+              Start &amp; finish times automatically wrap past midnight for night shifts (e.g. 22:00 → 06:00 = 8.00 hrs).
+            </span>
+            <span id="overnightPillPreview" class="hidden px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 font-bold">
+              Overnight Shift (+1d)
+            </span>
+          </div>
+          <div class="sm:col-span-12">
+            <button
+              type="submit"
+              class="w-full min-h-[46px] rounded-2xl bg-md-primary hover:brightness-105 active:scale-[0.98] text-md-onPrimary font-bold text-sm px-4 py-2.5 flex items-center justify-center gap-1.5 shadow-sm transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Shift Entry
+            </button>
+          </div>
+        </form>
+
+        <!-- Shift Logs List -->
+        <div id="shiftLogsContainer" class="space-y-2">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- HERO SUMMARY CARD: Required Hours Per Shift & Progress -->
+      <section class="p-5 rounded-[28px] bg-gradient-to-br from-md-surfaceContainerHigh via-md-surfaceContainer to-md-surfaceContainerLow border border-md-outline relative overflow-hidden">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-md-primary">
+              <span class="w-2 h-2 rounded-full bg-md-primary animate-pulse"></span>
+              Baseline Daily / Shift Target
+            </span>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span id="baselineHoursPerShift" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums text-md-onSurface">
+                8.67
+              </span>
+              <span class="text-sm sm:text-base font-semibold text-md-onSurfaceVariant">
+                hrs / shift
+              </span>
+            </div>
+            <p id="baselineSubtitle" class="text-xs text-md-onSurfaceVariant mt-1 tabular-nums">
+              173.33 hrs ÷ 20 shifts in month
+            </p>
+          </div>
+
+          <!-- Completion Pill -->
+          <div class="px-3.5 py-2 rounded-2xl bg-md-surface/80 border border-md-outlineVariant text-right">
+            <div class="text-[11px] uppercase tracking-wider text-md-onSurfaceVariant font-semibold">Target Progress</div>
+            <div id="progressPercentLabel" class="text-lg font-extrabold tabular-nums text-md-tertiary">0.0%</div>
+            <div id="progressHoursLabel" class="text-[11px] tabular-nums text-md-onSurfaceVariant">0.00 / 173.33h</div>
+          </div>
+        </div>
+
+        <!-- Material Progress Bar -->
+        <div class="mt-4">
+          <div class="w-full h-3 rounded-full bg-md-surface overflow-hidden border border-md-outlineVariant">
+            <div
+              id="progressBarFill"
+              class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 transition-all duration-300 ease-out"
+              style="width: 0%;"
+            ></div>
+          </div>
+          <div class="flex justify-between items-center text-[11px] text-md-onSurfaceVariant mt-1.5 tabular-nums">
+            <span id="loggedSummaryText">Logged: 0.00 hrs</span>
+            <span id="remainingHoursSummaryText">Remaining: 173.33 hrs</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 1: TOTAL SHIFTS IN MONTH & COMPLETED SHIFTS -->
+      <section class="p-4 sm:p-5 rounded-3xl bg-md-surfaceContainer border border-md-outline space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-md-onSurface">1. Monthly Shifts Schedule</h2>
+            <p class="text-xs text-md-onSurfaceVariant">Set how many shifts you work this month or sync from calendar</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="syncCalendarInlineBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-md-primaryContainer hover:brightness-110 active:scale-95 text-md-onPrimaryContainer border border-sky-400/25 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <svg class="w-3.5 h-3.5 text-md-primary" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Sync Calendar Shifts
+            </button>
+            <span id="shiftsLeftBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-md-secondaryContainer text-indigo-200 tabular-nums">
+              20 left
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Total Shifts Stepper -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant">
+            <div class="flex items-center justify-between gap-1 mb-2">
+              <label for="totalShiftsInput" class="text-xs font-semibold text-md-onSurfaceVariant">
+                Total Shifts in Month
+              </label>
+              <span id="calendarSourceTag" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                Calendar Synced
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                id="decrementTotalShifts"
+                type="button"
+                aria-label="Decrease total shifts"
+                class="w-12 h-12 rounded-2xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest active:scale-95 flex items-center justify-center text-xl font-bold text-md-onSurface border border-md-outline transition shrink-0"
+              >
+                −
+              </button>
+              <input
+                id="totalShiftsInput"
+                type="number"
+                min="1"
+                max="62"
+                step="1"
+                class="w-full text-center bg-transparent text-2xl font-extrabold tabular-nums text-md-onSurface focus:outline-none"
+              />
+              <button
+                id="incrementTotalShifts"
+                type="button"
+                aria-label="Increase total shifts"
+                class="w-12 h-12 rounded-2xl bg-md-primaryContainer hover:brightness-110 active:scale-95 flex items-center justify-center text-xl font-bold text-md-onPrimaryContainer border border-sky-400/20 transition shrink-0"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Shifts Completed Stepper -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant">
+            <div class="flex items-center justify-between gap-1 mb-2">
+              <label for="completedShiftsInput" class="text-xs font-semibold text-md-onSurfaceVariant">
+                Shifts Completed
+              </label>
+              <button
+                id="syncShiftsFromLogBtn"
+                type="button"
+                class="text-[11px] font-semibold text-md-primary hover:underline"
+              >
+                Sync from logs
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button
+                id="decrementCompletedShifts"
+                type="button"
+                aria-label="Decrease completed shifts"
+                class="w-12 h-12 rounded-2xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest active:scale-95 flex items-center justify-center text-xl font-bold text-md-onSurface border border-md-outline transition shrink-0"
+              >
+                −
+              </button>
+              <input
+                id="completedShiftsInput"
+                type="number"
+                min="0"
+                max="62"
+                step="1"
+                class="w-full text-center bg-transparent text-2xl font-extrabold tabular-nums text-md-onSurface focus:outline-none"
+              />
+              <button
+                id="incrementCompletedShifts"
+                type="button"
+                aria-label="Increase completed shifts"
+                class="w-12 h-12 rounded-2xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest active:scale-95 flex items-center justify-center text-xl font-bold text-md-onSurface border border-md-outline transition shrink-0"
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: ACTUAL HOURS WORKED & REMAINING MONTHLY AVERAGE -->
+      <section class="p-4 sm:p-5 rounded-3xl bg-md-surfaceContainer border border-md-outline space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-md-onSurface">2. Actual Hours Worked</h2>
+            <p class="text-xs text-md-onSurfaceVariant">Enter total hours or log individual shifts below</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-md-surfaceContainerHigh text-md-onSurfaceVariant">
+            Auto-saved
+          </span>
+        </div>
+
+        <!-- Direct Actual Hours Input -->
+        <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="actualHoursInput" class="text-xs font-semibold text-md-primary">
+              Total Actual Hours Worked So Far
+            </label>
+            <span id="hoursSourceHint" class="text-[11px] text-md-onSurfaceVariant">Direct / Manual</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="actualHoursInput"
+              type="number"
+              min="0"
+              max="1000"
+              step="0.01"
+              placeholder="0.00"
+              class="w-full rounded-xl bg-md-surfaceContainer px-3.5 py-2.5 text-2xl font-extrabold tabular-nums text-md-onSurface border border-md-outline focus:outline-none focus:border-md-primary"
+            />
+            <button
+              id="quickAdd8Btn"
+              type="button"
+              class="px-3.5 py-3 rounded-xl bg-md-primaryContainer hover:brightness-110 active:scale-95 text-xs font-bold text-md-onPrimaryContainer whitespace-nowrap transition shrink-0"
+            >
+              +8h shift
+            </button>
+          </div>
+        </div>
+
+        <!-- Calculated Pace & Remaining Monthly Average Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Remaining Monthly Average (Required per remaining shift) -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-sky-400/25 flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-primary">
+              Remaining Avg / Shift
+            </span>
+            <div class="mt-1">
+              <div id="remainingAvgPerShift" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-md-onSurface">
+                8.67h
+              </div>
+              <p id="remainingAvgSubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                173.33h across 20 shifts
+              </p>
+            </div>
+          </div>
+
+          <!-- Remaining Monthly Hours -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-onSurfaceVariant">
+              Remaining Hours
+            </span>
+            <div class="mt-1">
+              <div id="remainingHoursCard" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-md-tertiary">
+                173.33h
+              </div>
+              <p id="remainingShiftsCardSubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                20 shifts remaining
+              </p>
+            </div>
+          </div>
+
+          <!-- Actual Average Per Completed Shift -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-onSurfaceVariant">
+              Current Avg / Shift
+            </span>
+            <div class="mt-1">
+              <div id="currentAvgPerShift" class="text-xl sm:text-2xl font-bold tabular-nums text-md-secondary">
+                0.00h
+              </div>
+              <p id="currentAvgSubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                Across 0 completed shifts
+              </p>
+            </div>
+          </div>
+
+          <!-- Projected Monthly Total -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-onSurfaceVariant">
+              Projected Month Total
+            </span>
+            <div class="mt-1">
+              <div id="projectedMonthlyHours" class="text-xl sm:text-2xl font-bold tabular-nums text-md-onSurface">
+                0.00h
+              </div>
+              <p id="paceStatusText" class="text-[11px] font-medium text-md-onSurfaceVariant mt-0.5">
+                Ready to track
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAY & EARNINGS SUMMARY CARD -->
+      <section class="p-4 sm:p-5 rounded-3xl bg-md-surfaceContainer border border-md-outline space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-md-onSurface">Pay &amp; Earnings Breakdown</h2>
+            <p class="text-xs text-md-onSurfaceVariant">Shift earnings, remaining target pay &amp; monthly projection</p>
+          </div>
+
+          <!-- Quick Inline Default Rate Editor -->
+          <div class="flex items-center gap-1.5 bg-md-surfaceContainerLow border border-md-outlineVariant rounded-2xl px-3 py-1.5">
+            <label for="quickPayRateInput" class="text-[11px] font-semibold text-md-onSurfaceVariant">Rate:</label>
+            <span id="quickRateCurrencySymbol" class="text-xs font-bold text-md-tertiary">£</span>
+            <input
+              id="quickPayRateInput"
+              type="number"
+              step="0.01"
+              min="0"
+              max="5000"
+              aria-label="Quick default hourly rate"
+              class="w-16 bg-transparent text-xs sm:text-sm font-extrabold tabular-nums text-md-onSurface focus:outline-none"
+            />
+            <span class="text-[11px] text-md-onSurfaceVariant">/h</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Earned Pay So Far -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-emerald-400/25 flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-tertiary">
+              Earned Pay So Far
+            </span>
+            <div class="mt-1">
+              <div id="earnedPaySoFar" class="text-2xl sm:text-3xl font-extrabold tabular-nums text-md-onSurface">
+                £0.00
+              </div>
+              <p id="earnedPaySubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                0.00 hrs logged
+              </p>
+            </div>
+          </div>
+
+          <!-- Projected Monthly Pay -->
+          <div class="p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-onSurfaceVariant">
+              Projected Monthly Pay
+            </span>
+            <div class="mt-1">
+              <div id="projectedMonthlyPay" class="text-xl sm:text-2xl font-bold tabular-nums text-md-secondary">
+                £0.00
+              </div>
+              <p id="projectedMonthlyPaySubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                Est. full month pay
+              </p>
+            </div>
+          </div>
+
+          <!-- Effective Avg Pay Per Shift -->
+          <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-md-onSurfaceVariant">
+              Avg Pay / Shift
+            </span>
+            <div class="mt-1">
+              <div id="effectiveAvgPayPerShift" class="text-xl sm:text-2xl font-bold tabular-nums text-md-onSurface">
+                £0.00
+              </div>
+              <p id="effectiveAvgPaySubtext" class="text-[11px] text-md-onSurfaceVariant mt-0.5 tabular-nums">
+                Per completed shift
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- CALENDAR SHIFT LOOKUP MODAL -->
+  <div
+    id="calendarLookupModal"
+    class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="calendarModalTitle"
+  >
+    <div class="w-full max-w-lg max-h-[92vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-md-surfaceContainer border border-md-outline shadow-2xl overflow-hidden animate-fade-up">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-md-surfaceContainerHigh border-b border-md-outlineVariant flex items-center justify-between gap-3">
+        <div>
+          <h2 id="calendarModalTitle" class="text-base sm:text-lg font-bold text-md-onSurface">Lookup Calendar Shifts</h2>
+          <p class="text-xs text-md-onSurfaceVariant">Select shifts to count in Total Shifts in Month</p>
+        </div>
+        <button
+          id="closeCalendarModalBtn"
+          type="button"
+          aria-label="Close calendar lookup"
+          class="p-2 rounded-full bg-md-surfaceContainer hover:bg-md-surfaceContainerHighest text-md-onSurfaceVariant hover:text-md-onSurface transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Month Selector & Refresh -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant">
+          <div class="flex-1 min-w-[160px]">
+            <label for="calendarMonthSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-md-primary mb-1">
+              Calendar Month
+            </label>
+            <select
+              id="calendarMonthSelect"
+              class="w-full rounded-xl bg-md-surfaceContainer px-3 py-2 text-sm font-bold text-md-onSurface border border-md-outline focus:outline-none focus:border-md-primary"
+            >
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div class="flex items-end gap-2 self-end">
+            <button
+              id="refreshCalendarBtn"
+              type="button"
+              class="min-h-[38px] px-3 py-2 rounded-xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest active:scale-95 text-xs font-bold text-md-onSurface border border-md-outline transition"
+            >
+              Refresh Month
+            </button>
+            <button
+              id="toggleEditorDrawerBtn"
+              type="button"
+              class="min-h-[38px] px-3 py-2 rounded-xl bg-md-secondaryContainer hover:brightness-110 active:scale-95 text-xs font-bold text-indigo-200 transition"
+            >
+              Paste / Edit Entries
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional Paste / Edit Calendar Entries Drawer -->
+        <div id="calendarEditorPanel" class="hidden p-3.5 rounded-2xl bg-md-surfaceContainerLow border border-indigo-400/30 space-y-2.5 animate-fade-up">
+          <div class="flex items-center justify-between gap-2">
+            <label for="calendarRawEditor" class="text-xs font-bold text-md-secondary">
+              Paste or Edit Entries (one per line: YYYY-MM-DD | Event Title | Type)
+            </label>
+            <button
+              id="restoreMonthDefaultsBtn"
+              type="button"
+              class="text-[11px] font-semibold text-md-primary hover:underline shrink-0"
+            >
+              Restore Defaults
+            </button>
+          </div>
+          <textarea
+            id="calendarRawEditor"
+            rows="5"
+            placeholder="2026-12-06 | Work | work&#10;2026-12-14 | Work | work&#10;2026-12-26 | Work | work&#10;2026-12-30 | Work | work"
+            class="w-full rounded-xl bg-md-surfaceContainer border border-md-outline px-3 py-2 text-xs font-mono text-md-onSurface focus:outline-none focus:border-md-primary"
+          ></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-md-onSurfaceVariant">
+              Standalone <strong class="text-md-onSurface">Work</strong> events are auto-checked as shifts.
+            </span>
+            <button
+              id="applyParsedCalendarBtn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-xl bg-md-primary text-md-onPrimary text-xs font-bold hover:brightness-105 active:scale-95 transition shrink-0"
+            >
+              Parse &amp; Update List
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Selection Controls & Summary -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-md-onSurfaceVariant">
+            Selected shifts: <span id="selectedShiftCountLabel" class="text-sm font-extrabold text-md-primary tabular-nums">4</span>
+            <span id="selectedShiftPacePreview" class="text-md-onSurfaceVariant tabular-nums"> (43.33h / shift)</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="selectWorkOnlyBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest text-[11px] font-bold text-md-onSurface transition"
+            >
+              Work Only
+            </button>
+            <button
+              id="selectAllEventsBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest text-[11px] font-bold text-md-onSurface transition"
+            >
+              Select All
+            </button>
+            <button
+              id="clearAllEventsBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-md-surfaceContainerHigh hover:bg-md-surfaceContainerHighest text-[11px] font-bold text-md-onSurfaceVariant transition"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Calendar Events Checklist -->
+        <div id="calendarEventsList" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Optional Import to Shift Logs Option -->
+        <label class="flex items-center gap-3 p-3 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant cursor-pointer select-none">
+          <input
+            id="importToShiftLogsCheckbox"
+            type="checkbox"
+            class="w-4 h-4 rounded accent-sky-400 shrink-0"
+          />
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-md-onSurface">Also import selected dates into Shift Logs</div>
+            <div class="text-[11px] text-md-onSurfaceVariant">Creates planned shift entries (0.00h) ready for Clock In / Clock Out</div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="p-4 bg-md-surfaceContainerHigh border-t border-md-outlineVariant flex items-center justify-end gap-2.5">
+        <button
+          id="cancelCalendarModalBtn"
+          type="button"
+          class="min-h-[44px] px-4 py-2.5 rounded-2xl bg-md-surfaceContainer hover:bg-md-surfaceContainerHighest text-xs sm:text-sm font-bold text-md-onSurfaceVariant transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="applyCalendarShiftsBtn"
+          type="button"
+          class="min-h-[44px] px-5 py-2.5 rounded-2xl bg-md-primary hover:brightness-105 active:scale-[0.99] text-md-onPrimary text-xs sm:text-sm font-extrabold shadow-sm transition"
+        >
+          Apply Shifts to Month
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Shift Pace — Monthly Hours Tracker Application Logic
+     * Stores state in localStorage and computes required hours per shift,
+     * remaining hours, current shift average, and remaining monthly average,
+     * with live Clock In / Clock Out shift tracking and Calendar shift lookup.
+     */
+    (function () {
+      const STORAGE_KEY = 'shift_pace_monthly_state_v1';
+      const DEFAULT_TARGET_HOURS = 173.33;
+      const DEFAULT_TOTAL_SHIFTS = 20;
+      const DEFAULT_PAY_RATE = 12.50;
+      const DEFAULT_CURRENCY = '£';
+
+      // Built-in offline calendar datasets by YYYY-MM so the APK/WebView works offline
+      // December 2026 distinguishes standalone 'Work' shifts (Dec 6, Dec 14, Dec 26, Dec 30)
+      // from other calendar events ('Jas work', 'Tace work', 'Jas nights', 'Off', 'Hol').
+      const BUILTIN_CALENDAR_MONTHS = {
+        '2026-12': {
+          label: 'December 2026',
+          events: [
+            { id: '2026-12-03-jas-work', date: '2026-12-03', title: 'Jas work', category: 'other', isShiftDefault: false },
+            { id: '2026-12-06-work', date: '2026-12-06', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-12-10-jas-nights', date: '2026-12-10', title: 'Jas nights', category: 'other', isShiftDefault: false },
+            { id: '2026-12-12-tace-work', date: '2026-12-12', title: 'Tace work', category: 'other', isShiftDefault: false },
+            { id: '2026-12-14-work', date: '2026-12-14', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-12-18-off', date: '2026-12-18', title: 'Off', category: 'off', isShiftDefault: false },
+            { id: '2026-12-24-hol', date: '2026-12-24', title: 'Hol', category: 'hol', isShiftDefault: false },
+            { id: '2026-12-26-work', date: '2026-12-26', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-12-30-work', date: '2026-12-30', title: 'Work', category: 'work', isShiftDefault: true }
+          ]
+        },
+        '2027-01': {
+          label: 'January 2027',
+          events: [
+            { id: '2027-01-04-work', date: '2027-01-04', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2027-01-07-jas-work', date: '2027-01-07', title: 'Jas work', category: 'other', isShiftDefault: false },
+            { id: '2027-01-11-work', date: '2027-01-11', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2027-01-18-work', date: '2027-01-18', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2027-01-25-work', date: '2027-01-25', title: 'Work', category: 'work', isShiftDefault: true }
+          ]
+        },
+        '2026-11': {
+          label: 'November 2026',
+          events: [
+            { id: '2026-11-05-work', date: '2026-11-05', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-11-12-work', date: '2026-11-12', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-11-21-wedding', date: '2026-11-21', title: 'Jas friends wedding', category: 'other', isShiftDefault: false },
+            { id: '2026-11-26-work', date: '2026-11-26', title: 'Work', category: 'work', isShiftDefault: true },
+            { id: '2026-11-30-jas-work', date: '2026-11-30', title: 'Jas work all day', category: 'other', isShiftDefault: false }
+          ]
+        }
+      };
+
+      const cloneMonthEvents = (monthKey) => {
+        const monthObj = BUILTIN_CALENDAR_MONTHS[monthKey];
+        if (!monthObj) return [];
+        return monthObj.events.map(ev => ({ ...ev }));
+      };
+
+      // Default application state
+      const createDefaultState = () => {
+        const today = new Date().toISOString().split('T')[0];
+        const defaultMonth = '2026-12';
+        return {
+          targetHours: DEFAULT_TARGET_HOURS,
+          payRate: DEFAULT_PAY_RATE,
+          currency: DEFAULT_CURRENCY,
+          totalShifts: DEFAULT_TOTAL_SHIFTS,
+          completedShifts: 0,
+          actualHours: 0,
+          // 'manual' means user typed/stepped actualHours directly; 'logs' means derived from shift logs
+          hoursMode: 'manual',
+          shiftsSource: 'manual', // 'manual' | 'calendar'
+          logs: [],
+          activeClock: null, // { logId, clockInTime }
+          calendarMonth: defaultMonth,
+          calendarEventsByMonth: {
+            '2026-12': cloneMonthEvents('2026-12'),
+            '2027-01': cloneMonthEvents('2027-01'),
+            '2026-11': cloneMonthEvents('2026-11')
+          },
+          selectedCalendarIds: {
+            '2026-12': cloneMonthEvents('2026-12').filter(e => e.isShiftDefault).map(e => e.id),
+            '2027-01': cloneMonthEvents('2027-01').filter(e => e.isShiftDefault).map(e => e.id),
+            '2026-11': cloneMonthEvents('2026-11').filter(e => e.isShiftDefault).map(e => e.id)
+          },
+          lastDefaultDate: today
+        };
+      };
+
+      let state = loadState();
+      let pendingResetConfirm = false;
+      let bannerTimeout = null;
+      let liveTickerInterval = null;
+
+      // Cache DOM elements
+      const els = {
+        statusBanner: document.getElementById('statusBanner'),
+        statusBannerText: document.getElementById('statusBannerText'),
+        statusBannerActions: document.getElementById('statusBannerActions'),
+
+        openCalendarModalBtn: document.getElementById('openCalendarModalBtn'),
+        syncCalendarInlineBtn: document.getElementById('syncCalendarInlineBtn'),
+        calendarSourceTag: document.getElementById('calendarSourceTag'),
+
+        toggleTargetBtn: document.getElementById('toggleTargetBtn'),
+        targetSettingsPanel: document.getElementById('targetSettingsPanel'),
+        targetHoursInput: document.getElementById('targetHoursInput'),
+        defaultTargetBtn: document.getElementById('defaultTargetBtn'),
+        defaultPayRateInput: document.getElementById('defaultPayRateInput'),
+        settingsCurrencySymbol: document.getElementById('settingsCurrencySymbol'),
+        currencySelectInput: document.getElementById('currencySelectInput'),
+        resetMonthBtn: document.getElementById('resetMonthBtn'),
+
+        baselineHoursPerShift: document.getElementById('baselineHoursPerShift'),
+        baselineSubtitle: document.getElementById('baselineSubtitle'),
+        progressPercentLabel: document.getElementById('progressPercentLabel'),
+        progressHoursLabel: document.getElementById('progressHoursLabel'),
+        progressBarFill: document.getElementById('progressBarFill'),
+        loggedSummaryText: document.getElementById('loggedSummaryText'),
+        remainingHoursSummaryText: document.getElementById('remainingHoursSummaryText'),
+
+        shiftsLeftBadge: document.getElementById('shiftsLeftBadge'),
+        totalShiftsInput: document.getElementById('totalShiftsInput'),
+        decrementTotalShifts: document.getElementById('decrementTotalShifts'),
+        incrementTotalShifts: document.getElementById('incrementTotalShifts'),
+
+        completedShiftsInput: document.getElementById('completedShiftsInput'),
+        decrementCompletedShifts: document.getElementById('decrementCompletedShifts'),
+        incrementCompletedShifts: document.getElementById('incrementCompletedShifts'),
+        syncShiftsFromLogBtn: document.getElementById('syncShiftsFromLogBtn'),
+
+        actualHoursInput: document.getElementById('actualHoursInput'),
+        quickAdd8Btn: document.getElementById('quickAdd8Btn'),
+        hoursSourceHint: document.getElementById('hoursSourceHint'),
+
+        remainingAvgPerShift: document.getElementById('remainingAvgPerShift'),
+        remainingAvgSubtext: document.getElementById('remainingAvgSubtext'),
+        remainingHoursCard: document.getElementById('remainingHoursCard'),
+        remainingShiftsCardSubtext: document.getElementById('remainingShiftsCardSubtext'),
+        currentAvgPerShift: document.getElementById('currentAvgPerShift'),
+        currentAvgSubtext: document.getElementById('currentAvgSubtext'),
+        projectedMonthlyHours: document.getElementById('projectedMonthlyHours'),
+        paceStatusText: document.getElementById('paceStatusText'),
+
+        // Pay & Earnings summary elements
+        quickPayRateInput: document.getElementById('quickPayRateInput'),
+        quickRateCurrencySymbol: document.getElementById('quickRateCurrencySymbol'),
+        earnedPaySoFar: document.getElementById('earnedPaySoFar'),
+        earnedPaySubtext: document.getElementById('earnedPaySubtext'),
+        projectedMonthlyPay: document.getElementById('projectedMonthlyPay'),
+        projectedMonthlyPaySubtext: document.getElementById('projectedMonthlyPaySubtext'),
+        effectiveAvgPayPerShift: document.getElementById('effectiveAvgPayPerShift'),
+        effectiveAvgPaySubtext: document.getElementById('effectiveAvgPaySubtext'),
+
+        headerClockInBtn: document.getElementById('headerClockInBtn'),
+        activeClockBanner: document.getElementById('activeClockBanner'),
+        activeShiftDateBadge: document.getElementById('activeShiftDateBadge'),
+        activeLiveTimer: document.getElementById('activeLiveTimer'),
+        activeShiftMeta: document.getElementById('activeShiftMeta'),
+        activeShiftLiveHours: document.getElementById('activeShiftLiveHours'),
+        bannerClockOutBtn: document.getElementById('bannerClockOutBtn'),
+
+        addShiftLogForm: document.getElementById('addShiftLogForm'),
+        logDateInput: document.getElementById('logDateInput'),
+        logStartTimeInput: document.getElementById('logStartTimeInput'),
+        logEndTimeInput: document.getElementById('logEndTimeInput'),
+        timeDurationPreview: document.getElementById('timeDurationPreview'),
+        overnightPillPreview: document.getElementById('overnightPillPreview'),
+        logHoursInput: document.getElementById('logHoursInput'),
+        formRateCurrencyPrefix: document.getElementById('formRateCurrencyPrefix'),
+        logRateInput: document.getElementById('logRateInput'),
+        logNoteInput: document.getElementById('logNoteInput'),
+        shiftLogsContainer: document.getElementById('shiftLogsContainer'),
+        logCountBadge: document.getElementById('logCountBadge'),
+
+        // Calendar Modal elements
+        calendarLookupModal: document.getElementById('calendarLookupModal'),
+        closeCalendarModalBtn: document.getElementById('closeCalendarModalBtn'),
+        cancelCalendarModalBtn: document.getElementById('cancelCalendarModalBtn'),
+        calendarMonthSelect: document.getElementById('calendarMonthSelect'),
+        refreshCalendarBtn: document.getElementById('refreshCalendarBtn'),
+        toggleEditorDrawerBtn: document.getElementById('toggleEditorDrawerBtn'),
+        calendarEditorPanel: document.getElementById('calendarEditorPanel'),
+        calendarRawEditor: document.getElementById('calendarRawEditor'),
+        restoreMonthDefaultsBtn: document.getElementById('restoreMonthDefaultsBtn'),
+        applyParsedCalendarBtn: document.getElementById('applyParsedCalendarBtn'),
+        selectedShiftCountLabel: document.getElementById('selectedShiftCountLabel'),
+        selectedShiftPacePreview: document.getElementById('selectedShiftPacePreview'),
+        selectWorkOnlyBtn: document.getElementById('selectWorkOnlyBtn'),
+        selectAllEventsBtn: document.getElementById('selectAllEventsBtn'),
+        clearAllEventsBtn: document.getElementById('clearAllEventsBtn'),
+        calendarEventsList: document.getElementById('calendarEventsList'),
+        importToShiftLogsCheckbox: document.getElementById('importToShiftLogsCheckbox'),
+        applyCalendarShiftsBtn: document.getElementById('applyCalendarShiftsBtn')
+      };
+
+      // Set default log date to today
+      els.logDateInput.value = new Date().toISOString().split('T')[0];
+
+      /**
+       * Formats a numeric value to 2 decimal places safely
+       */
+      function fmt2(value) {
+        const num = Number(value);
+        return Number.isFinite(num) ? num.toFixed(2) : '0.00';
+      }
+
+      /**
+       * Formats a currency amount using the active currency symbol
+       */
+      function fmtMoney(amount) {
+        const num = Number(amount);
+        const safe = Number.isFinite(num) ? num : 0;
+        const sym = ['£', '$', '€'].includes(state.currency) ? state.currency : DEFAULT_CURRENCY;
+        return `${sym}${safe.toFixed(2)}`;
+      }
+
+      /**
+       * Formats an ISO timestamp into HH:MM time in local time
+       */
+      function formatClockTime(isoStr) {
+        if (!isoStr) return '--:--';
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return '--:--';
+        return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      }
+
+      /**
+       * Formats elapsed milliseconds into HH:MM:SS
+       */
+      function formatElapsedHMS(ms) {
+        const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        return [
+          String(hrs).padStart(2, '0'),
+          String(mins).padStart(2, '0'),
+          String(secs).padStart(2, '0')
+        ].join(':');
+      }
+
+      /**
+       * Formats a YYYY-MM-DD date string into a readable short day/month label
+       */
+      function formatShortDate(isoDate) {
+        if (!isoDate) return '';
+        const parts = String(isoDate).split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return String(isoDate);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      }
+
+      /**
+       * Resolves effective hourly pay rate for a shift log entry
+       */
+      function getEntryRate(entry) {
+        if (entry && Number.isFinite(Number(entry.rate)) && Number(entry.rate) >= 0) {
+          return Number(entry.rate);
+        }
+        return Math.max(0, Number(state.payRate) || 0);
+      }
+
+      /**
+       * Persists current application state to localStorage
+       */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state to localStorage:', err);
+        }
+      }
+
+      /**
+       * Hides the inline status banner
+       */
+      function hideBanner() {
+        pendingResetConfirm = false;
+        if (bannerTimeout) {
+          clearTimeout(bannerTimeout);
+          bannerTimeout = null;
+        }
+        els.statusBanner.classList.add('hidden');
+        els.statusBannerActions.innerHTML = '';
+      }
+
+      /**
+       * Displays an inline status banner with optional action buttons
+       */
+      function showBanner(message, tone = 'info', actions = []) {
+        if (bannerTimeout) {
+          clearTimeout(bannerTimeout);
+          bannerTimeout = null;
+        }
+
+        const toneStyles = {
+          success: 'bg-emerald-950/80 border-emerald-400/40 text-emerald-100',
+          error: 'bg-rose-950/80 border-rose-400/40 text-rose-100',
+          info: 'bg-sky-950/80 border-sky-400/40 text-sky-100'
+        };
+
+        els.statusBanner.className = `mx-4 sm:mx-6 mt-3 px-4 py-3 rounded-2xl border text-xs sm:text-sm flex items-center justify-between gap-3 animate-fade-up ${toneStyles[tone] || toneStyles.info}`;
+        els.statusBannerText.textContent = message;
+        els.statusBannerActions.innerHTML = '';
+
+        actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = act.className || 'px-2.5 py-1 rounded-xl bg-white/15 text-xs font-bold';
+          btn.textContent = act.label;
+          btn.addEventListener('click', act.onClick);
+          els.statusBannerActions.appendChild(btn);
+        });
+
+        els.statusBanner.classList.remove('hidden');
+
+        if (actions.length === 0) {
+          bannerTimeout = setTimeout(() => {
+            hideBanner();
+          }, 4000);
+        }
+      }
+
+      /**
+       * Safely loads state from localStorage with fallback defaults
+       */
+      function loadState() {
+        try {
+          const base = createDefaultState();
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+
+          const targetHours = Number.isFinite(Number(parsed.targetHours)) && Number(parsed.targetHours) > 0
+            ? Number(parsed.targetHours)
+            : base.targetHours;
+
+          const currency = ['£', '$', '€'].includes(parsed.currency) ? parsed.currency : base.currency;
+          const payRate = Number.isFinite(Number(parsed.payRate)) && Number(parsed.payRate) >= 0
+            ? Number(parsed.payRate)
+            : base.payRate;
+
+          const totalShifts = Number.isInteger(Number(parsed.totalShifts)) && Number(parsed.totalShifts) >= 1
+            ? Math.min(62, Number(parsed.totalShifts))
+            : base.totalShifts;
+
+          const completedShifts = Number.isInteger(Number(parsed.completedShifts)) && Number(parsed.completedShifts) >= 0
+            ? Math.min(totalShifts, Number(parsed.completedShifts))
+            : 0;
+
+          const logs = Array.isArray(parsed.logs)
+            ? parsed.logs
+                .filter(item => item && Number.isFinite(Number(item.hours)) && Number(item.hours) >= 0)
+                .map(item => {
+                  const rateVal = Number.isFinite(Number(item.rate)) && Number(item.rate) >= 0
+                    ? Number(item.rate)
+                    : payRate;
+                  const startTime = item.startTime ? String(item.startTime) : '';
+                  const endTime = item.endTime ? String(item.endTime) : '';
+                  const isOvernight = typeof item.isOvernight === 'boolean'
+                    ? item.isOvernight
+                    : (startTime && endTime ? computeShiftWindowDuration(startTime, endTime).isOvernight : false);
+                  return {
+                    id: String(item.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`),
+                    date: item.date || base.lastDefaultDate,
+                    startTime,
+                    endTime,
+                    isOvernight,
+                    hours: Number(item.hours),
+                    rate: rateVal,
+                    note: item.note ? String(item.note) : '',
+                    clockInTime: item.clockInTime || null,
+                    clockOutTime: item.clockOutTime || null,
+                    status: item.status === 'clocked_in' ? 'clocked_in' : (item.status === 'planned' ? 'planned' : 'completed')
+                  };
+                })
+            : [];
+
+          let activeClock = null;
+          if (parsed.activeClock && parsed.activeClock.logId && parsed.activeClock.clockInTime) {
+            const parsedStart = Date.parse(parsed.activeClock.clockInTime);
+            const matchingLog = logs.find(l => l.id === parsed.activeClock.logId);
+            if (!Number.isNaN(parsedStart) && matchingLog) {
+              matchingLog.status = 'clocked_in';
+              matchingLog.clockInTime = new Date(parsedStart).toISOString();
+              matchingLog.clockOutTime = null;
+              activeClock = {
+                logId: matchingLog.id,
+                clockInTime: matchingLog.clockInTime
+              };
+            }
+          }
+
+          const hoursMode = parsed.hoursMode === 'logs' ? 'logs' : 'manual';
+          const logsTotal = logs.reduce((acc, item) => acc + Number(item.hours), 0);
+
+          const actualHours = hoursMode === 'logs'
+            ? Number(logsTotal.toFixed(2))
+            : (Number.isFinite(Number(parsed.actualHours)) && Number(parsed.actualHours) >= 0
+                ? Number(parsed.actualHours)
+                : 0);
+
+          const calendarEventsByMonth = { ...base.calendarEventsByMonth };
+          if (parsed.calendarEventsByMonth && typeof parsed.calendarEventsByMonth === 'object') {
+            Object.keys(parsed.calendarEventsByMonth).forEach(mKey => {
+              if (Array.isArray(parsed.calendarEventsByMonth[mKey])) {
+                calendarEventsByMonth[mKey] = parsed.calendarEventsByMonth[mKey].map((ev, idx) => ({
+                  id: String(ev.id || `${mKey}-ev-${idx}`),
+                  date: String(ev.date || `${mKey}-01`),
+                  title: String(ev.title || 'Event'),
+                  category: ev.category || (String(ev.title || '').trim().toLowerCase() === 'work' ? 'work' : 'other'),
+                  isShiftDefault: Boolean(ev.isShiftDefault)
+                }));
+              }
+            });
+          }
+
+          const selectedCalendarIds = { ...base.selectedCalendarIds };
+          if (parsed.selectedCalendarIds && typeof parsed.selectedCalendarIds === 'object') {
+            Object.keys(parsed.selectedCalendarIds).forEach(mKey => {
+              if (Array.isArray(parsed.selectedCalendarIds[mKey])) {
+                selectedCalendarIds[mKey] = parsed.selectedCalendarIds[mKey].map(String);
+              }
+            });
+          }
+
+          const calendarMonth = calendarEventsByMonth[parsed.calendarMonth]
+            ? parsed.calendarMonth
+            : base.calendarMonth;
+
+          const shiftsSource = parsed.shiftsSource === 'calendar' ? 'calendar' : 'manual';
+
+          return {
+            targetHours,
+            payRate,
+            currency,
+            totalShifts,
+            completedShifts,
+            actualHours,
+            hoursMode,
+            shiftsSource,
+            logs,
+            activeClock,
+            calendarMonth,
+            calendarEventsByMonth,
+            selectedCalendarIds,
+            lastDefaultDate: base.lastDefaultDate
+          };
+        } catch (err) {
+          console.error('Failed to load state from localStorage:', err);
+          return createDefaultState();
+        }
+      }
+
+      /**
+       * Parses HH:MM (24h) into minutes since midnight
+       */
+      function parseHHMMToMinutes(timeStr) {
+        if (!timeStr || typeof timeStr !== 'string') return null;
+        const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) return null;
+        const hrs = parseInt(match[1], 10);
+        const mins = parseInt(match[2], 10);
+        if (hrs < 0 || hrs > 23 || mins < 0 || mins > 59) return null;
+        return hrs * 60 + mins;
+      }
+
+      /**
+       * Computes shift duration in hours between startTime and endTime,
+       * supporting overnight / night shifts that wrap across midnight (+24h).
+       */
+      function computeShiftWindowDuration(startTime, endTime) {
+        const startMin = parseHHMMToMinutes(startTime);
+        const endMin = parseHHMMToMinutes(endTime);
+        if (startMin === null || endMin === null) {
+          return { valid: false, hours: 0, isOvernight: false };
+        }
+        let diffMin = endMin - startMin;
+        let isOvernight = false;
+        if (diffMin <= 0) {
+          diffMin += 24 * 60;
+          isOvernight = true;
+        }
+        const hours = Number((diffMin / 60).toFixed(2));
+        return { valid: true, hours, isOvernight };
+      }
+
+      /**
+       * Checks whether a shift log touches the first or last day of its month
+       * (including midnight month-start/month-end boundaries) and returns
+       * any extra boundary/overnight hours to highlight for that shift.
+       */
+      function getMonthBoundaryInfo(entry) {
+        const dateStr = String(entry.date || '').trim();
+        const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) {
+          return {
+            isFirstDay: false,
+            isLastDay: false,
+            crossesIntoNextMonth: false,
+            extraHours: 0,
+            label: ''
+          };
+        }
+
+        const year = parseInt(match[1], 10);
+        const month = parseInt(match[2], 10);
+        const day = parseInt(match[3], 10);
+        const lastDayOfMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+        const isFirstDay = day === 1;
+        const isLastDay = day === lastDayOfMonth;
+
+        const startMin = parseHHMMToMinutes(entry.startTime);
+        const endMin = parseHHMMToMinutes(entry.endTime);
+
+        let crossesIntoNextMonth = false;
+        let spillHours = 0;
+
+        if (isLastDay && startMin !== null && endMin !== null) {
+          const totalDiffMin = endMin <= startMin ? (endMin + 24 * 60) - startMin : endMin - startMin;
+          if (endMin <= startMin) {
+            crossesIntoNextMonth = true;
+            spillHours = Number((endMin / 60).toFixed(2));
+          } else if (startMin === 0 || endMin === 24 * 60) {
+            spillHours = Number((totalDiffMin / 60).toFixed(2));
+          }
+        }
+
+        let extraHours = 0;
+        const tags = [];
+        if (isFirstDay) {
+          tags.push('Month Start (Day 1)');
+          if (startMin === 0) {
+            extraHours = Math.max(extraHours, Number(entry.hours || 0));
+          }
+        }
+        if (isLastDay) {
+          tags.push('Month End');
+          if (spillHours > 0) {
+            extraHours = Math.max(extraHours, spillHours);
+          }
+        }
+
+        return {
+          isFirstDay,
+          isLastDay,
+          crossesIntoNextMonth,
+          extraHours: Number(extraHours.toFixed(2)),
+          label: tags.join(' · ')
+        };
+      }
+
+      /**
+       * Live preview helper for Start & Finish time inputs on the Add Shift form
+       */
+      function updateShiftTimePreview() {
+        const startVal = els.logStartTimeInput.value;
+        const endVal = els.logEndTimeInput.value;
+        if (!startVal && !endVal) {
+          els.overnightPillPreview.classList.add('hidden');
+          els.timeDurationPreview.textContent = 'Start & finish times automatically wrap past midnight for night shifts (e.g. 22:00 → 06:00 = 8.00 hrs).';
+          return;
+        }
+        if (startVal && endVal) {
+          const win = computeShiftWindowDuration(startVal, endVal);
+          if (win.valid) {
+            if (win.isOvernight) {
+              els.overnightPillPreview.classList.remove('hidden');
+            } else {
+              els.overnightPillPreview.classList.add('hidden');
+            }
+            els.timeDurationPreview.textContent = `Window: ${startVal} → ${endVal}${win.isOvernight ? ' (next day)' : ''} = ${fmt2(win.hours)} hrs`;
+            if (document.activeElement !== els.logHoursInput) {
+              els.logHoursInput.value = fmt2(win.hours);
+            }
+            return;
+          }
+        }
+        els.overnightPillPreview.classList.add('hidden');
+        els.timeDurationPreview.textContent = 'Select both start and finish times to calculate shift duration.';
+      }
+
+      /**
+       * Gets active clocked-in log entry if present
+       */
+      function getActiveClockLog() {
+        if (!state.activeClock || !state.activeClock.logId) return null;
+        return state.logs.find(item => item.id === state.activeClock.logId) || null;
+      }
+
+      /**
+       * Recalculates actualHours when operating in 'logs' mode
+       */
+      function syncActualHoursFromLogs() {
+        if (state.hoursMode === 'logs') {
+          const sum = state.logs.reduce((acc, item) => acc + Number(item.hours || 0), 0);
+          state.actualHours = Number(sum.toFixed(2));
+        }
+      }
+
+      /**
+       * Calendar lookup helpers
+       */
+      function ensureMonthInState(monthKey) {
+        if (!state.calendarEventsByMonth[monthKey]) {
+          if (BUILTIN_CALENDAR_MONTHS[monthKey]) {
+            state.calendarEventsByMonth[monthKey] = cloneMonthEvents(monthKey);
+          } else {
+            // Generate clean weekday shift suggestions for any custom month YYYY-MM
+            const [yStr, mStr] = monthKey.split('-');
+            const year = parseInt(yStr, 10) || 2026;
+            const monthIdx = (parseInt(mStr, 10) || 12) - 1;
+            const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+            const generated = [];
+            for (let day = 1; day <= daysInMonth; day++) {
+              const dt = new Date(Date.UTC(year, monthIdx, day));
+              const dow = dt.getUTCDay();
+              const isoDate = `${yStr}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const isWeekday = dow >= 1 && dow <= 5;
+              generated.push({
+                id: `${isoDate}-${isWeekday ? 'work' : 'off'}`,
+                date: isoDate,
+                title: isWeekday ? 'Work' : 'Off',
+                category: isWeekday ? 'work' : 'off',
+                isShiftDefault: isWeekday
+              });
+            }
+            state.calendarEventsByMonth[monthKey] = generated;
+          }
+        }
+
+        if (!Array.isArray(state.selectedCalendarIds[monthKey])) {
+          state.selectedCalendarIds[monthKey] = state.calendarEventsByMonth[monthKey]
+            .filter(ev => ev.isShiftDefault)
+            .map(ev => ev.id);
+        }
+      }
+
+      function getCurrentMonthEvents() {
+        ensureMonthInState(state.calendarMonth);
+        return state.calendarEventsByMonth[state.calendarMonth];
+      }
+
+      function getSelectedMonthEventIds() {
+        ensureMonthInState(state.calendarMonth);
+        return state.selectedCalendarIds[state.calendarMonth];
+      }
+
+      function setSelectedMonthEventIds(ids) {
+        ensureMonthInState(state.calendarMonth);
+        state.selectedCalendarIds[state.calendarMonth] = Array.from(new Set(ids));
+      }
+
+      function serializeEventsToEditorText(events) {
+        return events
+          .map(ev => `${ev.date} | ${ev.title} | ${ev.category || (ev.title.trim().toLowerCase() === 'work' ? 'work' : 'other')}`)
+          .join('\n');
+      }
+
+      function parseEditorTextToEvents(rawText, monthKey) {
+        const lines = String(rawText || '')
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(Boolean);
+
+        const parsed = [];
+        lines.forEach((line, idx) => {
+          const parts = line.split('|').map(p => p.trim());
+          let dateStr = `${monthKey}-01`;
+          let title = line;
+          let catExplicit = '';
+
+          if (parts.length >= 2) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(parts[0])) {
+              dateStr = parts[0];
+              title = parts[1] || 'Work';
+              catExplicit = (parts[2] || '').toLowerCase();
+            } else if (/^\d{4}-\d{2}-\d{2}$/.test(parts[1])) {
+              title = parts[0] || 'Work';
+              dateStr = parts[1];
+              catExplicit = (parts[2] || '').toLowerCase();
+            } else {
+              title = parts[0];
+              catExplicit = (parts[1] || '').toLowerCase();
+            }
+          }
+
+          const normalizedTitle = title.trim().toLowerCase();
+          const isWork = catExplicit === 'work' || normalizedTitle === 'work';
+          const category = isWork
+            ? 'work'
+            : (catExplicit === 'off' || normalizedTitle === 'off'
+                ? 'off'
+                : (catExplicit === 'hol' || normalizedTitle === 'hol' || normalizedTitle === 'holiday'
+                    ? 'hol'
+                    : 'other'));
+
+          parsed.push({
+            id: `${dateStr}-${idx}-${normalizedTitle.replace(/[^a-z0-9]+/g, '-') || 'ev'}`,
+            date: dateStr,
+            title: title || (isWork ? 'Work' : 'Event'),
+            category,
+            isShiftDefault: isWork
+          });
+        });
+
+        return parsed;
+      }
+
+      function openCalendarModal() {
+        ensureMonthInState(state.calendarMonth);
+        populateCalendarMonthOptions();
+        els.calendarMonthSelect.value = state.calendarMonth;
+        els.calendarRawEditor.value = serializeEventsToEditorText(getCurrentMonthEvents());
+        renderCalendarModalContent();
+        els.calendarLookupModal.classList.remove('hidden');
+      }
+
+      function closeCalendarModal() {
+        els.calendarLookupModal.classList.add('hidden');
+      }
+
+      function populateCalendarMonthOptions() {
+        const monthKeys = Array.from(new Set([
+          ...Object.keys(BUILTIN_CALENDAR_MONTHS),
+          ...Object.keys(state.calendarEventsByMonth),
+          state.calendarMonth
+        ])).sort();
+
+        els.calendarMonthSelect.innerHTML = '';
+        monthKeys.forEach(key => {
+          const opt = document.createElement('option');
+          opt.value = key;
+          if (BUILTIN_CALENDAR_MONTHS[key]) {
+            opt.textContent = BUILTIN_CALENDAR_MONTHS[key].label;
+          } else {
+            const [y, m] = key.split('-').map(Number);
+            const dt = new Date(Date.UTC(y || 2026, (m || 12) - 1, 1));
+            opt.textContent = dt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+          }
+          els.calendarMonthSelect.appendChild(opt);
+        });
+      }
+
+      function renderCalendarModalContent() {
+        const events = getCurrentMonthEvents();
+        const selectedSet = new Set(getSelectedMonthEventIds());
+        const count = events.filter(ev => selectedSet.has(ev.id)).length;
+        const target = Math.max(0.01, Number(state.targetHours) || DEFAULT_TARGET_HOURS);
+        const pacePreview = count > 0 ? `${fmt2(target / count)}h / shift` : 'set 1+ shifts';
+
+        els.selectedShiftCountLabel.textContent = String(count);
+        els.selectedShiftPacePreview.textContent = ` (${pacePreview})`;
+
+        els.calendarEventsList.innerHTML = '';
+        if (events.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'p-4 rounded-2xl bg-md-surfaceContainerLow border border-dashed border-md-outline text-center text-xs text-md-onSurfaceVariant';
+          empty.textContent = 'No events for this month. Use "Paste / Edit Entries" to add calendar items.';
+          els.calendarEventsList.appendChild(empty);
+          return;
+        }
+
+        events.forEach(ev => {
+          const checked = selectedSet.has(ev.id);
+          const isStandaloneWork = ev.category === 'work' || ev.title.trim().toLowerCase() === 'work';
+
+          const label = document.createElement('label');
+          label.className = checked
+            ? 'p-3 rounded-2xl bg-sky-950/40 border border-sky-400/40 flex items-center justify-between gap-3 cursor-pointer transition'
+            : 'p-3 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant hover:border-md-outline flex items-center justify-between gap-3 cursor-pointer transition';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-3 min-w-0';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = checked;
+          checkbox.className = 'w-4 h-4 rounded accent-sky-400 shrink-0';
+          checkbox.addEventListener('change', () => {
+            const next = new Set(getSelectedMonthEventIds());
+            if (checkbox.checked) {
+              next.add(ev.id);
+            } else {
+              next.delete(ev.id);
+            }
+            setSelectedMonthEventIds(Array.from(next));
+            renderCalendarModalContent();
+          });
+
+          const textWrap = document.createElement('div');
+          textWrap.className = 'min-w-0';
+
+          const titleRow = document.createElement('div');
+          titleRow.className = 'flex flex-wrap items-center gap-2';
+
+          const titleEl = document.createElement('span');
+          titleEl.className = isStandaloneWork
+            ? 'text-sm font-bold text-md-onSurface truncate'
+            : 'text-sm font-semibold text-md-onSurface/90 truncate';
+          titleEl.textContent = ev.title;
+
+          const dateEl = document.createElement('span');
+          dateEl.className = 'text-xs font-medium text-md-onSurfaceVariant tabular-nums';
+          dateEl.textContent = `${formatShortDate(ev.date)} (${ev.date})`;
+
+          titleRow.appendChild(titleEl);
+          titleRow.appendChild(dateEl);
+          textWrap.appendChild(titleRow);
+
+          left.appendChild(checkbox);
+          left.appendChild(textWrap);
+
+          const tag = document.createElement('span');
+          if (isStandaloneWork) {
+            tag.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 shrink-0';
+            tag.textContent = 'Work Shift';
+          } else if (ev.category === 'off') {
+            tag.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-md-surfaceContainerHigh text-md-onSurfaceVariant shrink-0';
+            tag.textContent = 'Off';
+          } else if (ev.category === 'hol') {
+            tag.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/25 shrink-0';
+            tag.textContent = 'Holiday';
+          } else {
+            tag.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-200 border border-indigo-400/25 shrink-0';
+            tag.textContent = 'Other Event';
+          }
+
+          label.appendChild(left);
+          label.appendChild(tag);
+          els.calendarEventsList.appendChild(label);
+        });
+      }
+
+      function applySelectedCalendarShifts() {
+        const events = getCurrentMonthEvents();
+        const selectedSet = new Set(getSelectedMonthEventIds());
+        const chosenEvents = events.filter(ev => selectedSet.has(ev.id));
+
+        if (chosenEvents.length === 0) {
+          showBanner('Select at least 1 calendar shift to apply to Total Shifts in Month.', 'error');
+          return;
+        }
+
+        state.totalShifts = Math.min(62, chosenEvents.length);
+        if (state.completedShifts > state.totalShifts) {
+          state.completedShifts = state.totalShifts;
+        }
+        state.shiftsSource = 'calendar';
+
+        let importedCount = 0;
+        if (els.importToShiftLogsCheckbox.checked) {
+          const existingKeys = new Set(
+            state.logs.map(l => `${l.date}::${String(l.note || '').trim().toLowerCase()}`)
+          );
+          chosenEvents.forEach((ev, idx) => {
+            const noteText = `${ev.title} (Calendar)`;
+            const key = `${ev.date}::${noteText.toLowerCase()}`;
+            if (!existingKeys.has(key)) {
+              existingKeys.add(key);
+              state.logs.push({
+                id: `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                date: ev.date,
+                hours: 0,
+                note: noteText,
+                clockInTime: null,
+                clockOutTime: null,
+                status: 'planned'
+              });
+              importedCount += 1;
+            }
+          });
+          state.logs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          state.hoursMode = 'logs';
+          syncActualHoursFromLogs();
+        }
+
+        saveState();
+        closeCalendarModal();
+        render();
+
+        const extraMsg = importedCount > 0 ? ` and imported ${importedCount} shift log(s)` : '';
+        showBanner(
+          `Set Total Shifts to ${state.totalShifts} from ${state.calendarMonth}${extraMsg}.`,
+          'success'
+        );
+      }
+
+      /**
+       * Starts clocking in on a new shift entry or an existing entry
+       */
+      function clockInShift(existingLogId = null) {
+        const currentActive = getActiveClockLog();
+        if (currentActive) {
+          showBanner('A shift is already clocked in. Clock out first before starting another.', 'error');
+          return;
+        }
+
+        const nowIso = new Date().toISOString();
+        let targetLog = null;
+
+        if (existingLogId) {
+          targetLog = state.logs.find(item => item.id === existingLogId);
+          if (!targetLog) return;
+          if (!Number.isFinite(Number(targetLog.rate))) {
+            targetLog.rate = Number(state.payRate || 0);
+          }
+          if (!targetLog.startTime) {
+            targetLog.startTime = formatClockTime(nowIso);
+          }
+          targetLog.status = 'clocked_in';
+          targetLog.clockInTime = nowIso;
+          targetLog.clockOutTime = null;
+        } else {
+          const dateVal = els.logDateInput.value || new Date().toISOString().split('T')[0];
+          const startInputVal = els.logStartTimeInput.value || formatClockTime(nowIso);
+          const endInputVal = els.logEndTimeInput.value || '';
+          const noteVal = els.logNoteInput.value.trim();
+          const parsedRate = parseFloat(els.logRateInput.value);
+          const rateVal = Number.isFinite(parsedRate) && parsedRate >= 0
+            ? Number(parsedRate.toFixed(2))
+            : Number(state.payRate || 0);
+          const win = startInputVal && endInputVal
+            ? computeShiftWindowDuration(startInputVal, endInputVal)
+            : { isOvernight: false };
+
+          targetLog = {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            date: dateVal,
+            startTime: startInputVal,
+            endTime: endInputVal,
+            isOvernight: Boolean(win.isOvernight),
+            hours: 0,
+            rate: rateVal,
+            note: noteVal,
+            clockInTime: nowIso,
+            clockOutTime: null,
+            status: 'clocked_in'
+          };
+          state.logs.unshift(targetLog);
+          els.logStartTimeInput.value = '';
+          els.logEndTimeInput.value = '';
+          els.logNoteInput.value = '';
+          els.logRateInput.value = '';
+          updateShiftTimePreview();
+        }
+
+        state.activeClock = {
+          logId: targetLog.id,
+          clockInTime: nowIso
+        };
+        state.hoursMode = 'logs';
+        syncActualHoursFromLogs();
+        saveState();
+        ensureLiveTicker();
+        render();
+        showBanner(`Clocked in at ${formatClockTime(nowIso)} (${fmtMoney(getEntryRate(targetLog))}/hr). Timer running.`, 'success');
+      }
+
+      /**
+       * Clocks out of the active shift, records elapsed hours, and recalculates monthly pace
+       */
+      function clockOutShift() {
+        const activeLog = getActiveClockLog();
+        if (!activeLog || !state.activeClock) {
+          state.activeClock = null;
+          saveState();
+          render();
+          return;
+        }
+
+        const startMs = Date.parse(state.activeClock.clockInTime);
+        const nowMs = Date.now();
+        const elapsedMs = Number.isNaN(startMs) ? 0 : Math.max(0, nowMs - startMs);
+        const elapsedHours = Number((elapsedMs / (1000 * 60 * 60)).toFixed(2));
+        const outClockStr = formatClockTime(new Date(nowMs).toISOString());
+
+        const baseHours = activeLog.status === 'planned' ? Number(activeLog.hours || 0) : 0;
+        const finalHours = Number(Math.max(baseHours, elapsedHours).toFixed(2));
+
+        activeLog.hours = finalHours;
+        activeLog.endTime = outClockStr;
+        if (activeLog.startTime) {
+          const win = computeShiftWindowDuration(activeLog.startTime, activeLog.endTime);
+          if (win.valid) {
+            activeLog.isOvernight = win.isOvernight;
+          }
+        }
+        activeLog.clockOutTime = new Date(nowMs).toISOString();
+        activeLog.status = 'completed';
+        state.activeClock = null;
+
+        if (state.completedShifts < state.totalShifts) {
+          state.completedShifts += 1;
+        }
+
+        state.hoursMode = 'logs';
+        syncActualHoursFromLogs();
+        saveState();
+        ensureLiveTicker();
+        render();
+        showBanner(`Clocked out (${fmt2(finalHours)} hrs). Monthly remaining average updated.`, 'success');
+      }
+
+      /**
+       * Updates live timer elements every second while clocked in
+       */
+      function updateLiveTimerDisplays() {
+        const activeLog = getActiveClockLog();
+        if (!activeLog || !state.activeClock) {
+          els.activeClockBanner.classList.add('hidden');
+          return;
+        }
+
+        const startMs = Date.parse(state.activeClock.clockInTime);
+        const elapsedMs = Number.isNaN(startMs) ? 0 : Math.max(0, Date.now() - startMs);
+        const liveHours = elapsedMs / (1000 * 60 * 60);
+        const rate = getEntryRate(activeLog);
+        const livePay = liveHours * rate;
+        const formattedHMS = formatElapsedHMS(elapsedMs);
+
+        els.activeClockBanner.classList.remove('hidden');
+        els.activeShiftDateBadge.textContent = activeLog.date || '';
+        els.activeLiveTimer.textContent = formattedHMS;
+        els.activeShiftMeta.textContent = `Started at ${formatClockTime(state.activeClock.clockInTime)} · ${fmtMoney(rate)}/hr${activeLog.note ? ` · ${activeLog.note}` : ''}`;
+        els.activeShiftLiveHours.textContent = `+${fmt2(liveHours)} hrs · ${fmtMoney(livePay)}`;
+
+        const rowTimerEl = document.getElementById(`live-row-timer-${activeLog.id}`);
+        if (rowTimerEl) {
+          rowTimerEl.textContent = `${formattedHMS} (${fmt2(liveHours)}h · ${fmtMoney(livePay)})`;
+        }
+      }
+
+      /**
+       * Starts or stops the 1-second interval based on active clock-in status
+       */
+      function ensureLiveTicker() {
+        if (liveTickerInterval) {
+          clearInterval(liveTickerInterval);
+          liveTickerInterval = null;
+        }
+        if (getActiveClockLog()) {
+          updateLiveTimerDisplays();
+          liveTickerInterval = setInterval(updateLiveTimerDisplays, 1000);
+        } else {
+          els.activeClockBanner.classList.add('hidden');
+        }
+      }
+
+      /**
+       * Core calculation engine for monthly shift hours and remaining monthly average
+       */
+      function calculateMetrics() {
+        const target = Math.max(0.01, Number(state.targetHours) || DEFAULT_TARGET_HOURS);
+        const totalShifts = Math.max(1, Math.floor(Number(state.totalShifts) || DEFAULT_TOTAL_SHIFTS));
+        const completedShifts = Math.max(0, Math.min(totalShifts, Math.floor(Number(state.completedShifts) || 0)));
+        const remainingShifts = Math.max(0, totalShifts - completedShifts);
+        const actualHours = Math.max(0, Number(state.actualHours) || 0);
+
+        const baselineHoursPerShift = target / totalShifts;
+        const remainingHours = Math.max(0, target - actualHours);
+
+        let remainingAvgPerShift = 0;
+        if (remainingHours <= 0) {
+          remainingAvgPerShift = 0;
+        } else if (remainingShifts > 0) {
+          remainingAvgPerShift = remainingHours / remainingShifts;
+        } else {
+          remainingAvgPerShift = remainingHours;
+        }
+
+        const currentAvgPerShift = completedShifts > 0 ? actualHours / completedShifts : 0;
+
+        let projectedTotal = actualHours;
+        if (completedShifts > 0 && remainingShifts > 0) {
+          projectedTotal = actualHours + (currentAvgPerShift * remainingShifts);
+        } else if (completedShifts === 0 && remainingShifts > 0) {
+          projectedTotal = actualHours + (baselineHoursPerShift * remainingShifts);
+        }
+
+        const rawPercent = (actualHours / target) * 100;
+        const clampedPercent = Math.max(0, Math.min(100, rawPercent));
+
+        const defaultRate = Math.max(0, Number(state.payRate) || 0);
+
+        // Earned pay uses per-shift rate when operating in 'logs' mode, or default rate in 'manual' mode
+        let earnedPay = 0;
+        if (state.hoursMode === 'logs') {
+          earnedPay = state.logs.reduce((sum, item) => {
+            const h = Number(item.hours || 0);
+            const r = getEntryRate(item);
+            return sum + (h * r);
+          }, 0);
+        } else {
+          earnedPay = actualHours * defaultRate;
+        }
+
+        const remainingTargetPay = remainingHours * defaultRate;
+        const projectedMonthlyPay = projectedTotal * defaultRate;
+        const effectiveAvgPayPerShift = completedShifts > 0
+          ? earnedPay / completedShifts
+          : (totalShifts > 0 ? projectedMonthlyPay / totalShifts : 0);
+
+        return {
+          target,
+          defaultRate,
+          totalShifts,
+          completedShifts,
+          remainingShifts,
+          actualHours,
+          baselineHoursPerShift,
+          remainingHours,
+          remainingAvgPerShift,
+          currentAvgPerShift,
+          projectedTotal,
+          rawPercent,
+          clampedPercent,
+          earnedPay,
+          projectedMonthlyPay,
+          effectiveAvgPayPerShift
+        };
+      }
+
+      /**
+       * Renders all UI readouts, inputs, and shift logs
+       */
+      function render() {
+        const m = calculateMetrics();
+        const isClockedIn = Boolean(getActiveClockLog());
+        const sym = ['£', '$', '€'].includes(state.currency) ? state.currency : DEFAULT_CURRENCY;
+
+        els.settingsCurrencySymbol.textContent = sym;
+        els.quickRateCurrencySymbol.textContent = sym;
+        els.formRateCurrencyPrefix.textContent = sym;
+        els.currencySelectInput.value = sym;
+        els.logRateInput.placeholder = `${fmt2(m.defaultRate)}`;
+
+        if (document.activeElement !== els.targetHoursInput) {
+          els.targetHoursInput.value = state.targetHours;
+        }
+        if (document.activeElement !== els.defaultPayRateInput) {
+          els.defaultPayRateInput.value = fmt2(m.defaultRate);
+        }
+        if (document.activeElement !== els.quickPayRateInput) {
+          els.quickPayRateInput.value = fmt2(m.defaultRate);
+        }
+        if (document.activeElement !== els.totalShiftsInput) {
+          els.totalShiftsInput.value = m.totalShifts;
+        }
+        if (document.activeElement !== els.completedShiftsInput) {
+          els.completedShiftsInput.value = m.completedShifts;
+        }
+        if (document.activeElement !== els.actualHoursInput) {
+          els.actualHoursInput.value = state.actualHours > 0 ? Number(state.actualHours.toFixed(2)) : '';
+        }
+
+        if (state.shiftsSource === 'calendar') {
+          els.calendarSourceTag.classList.remove('hidden');
+          els.calendarSourceTag.textContent = `${state.calendarMonth} Calendar`;
+        } else {
+          els.calendarSourceTag.classList.add('hidden');
+        }
+
+        if (isClockedIn) {
+          els.headerClockInBtn.disabled = true;
+          els.headerClockInBtn.className = 'px-3 py-2 rounded-2xl bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center gap-1.5 opacity-80 cursor-not-allowed';
+          els.headerClockInBtn.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Active
+          `;
+        } else {
+          els.headerClockInBtn.disabled = false;
+          els.headerClockInBtn.className = 'px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition';
+          els.headerClockInBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Clock In
+          `;
+        }
+
+        els.baselineHoursPerShift.textContent = fmt2(m.baselineHoursPerShift);
+        els.baselineSubtitle.textContent = `${fmt2(m.target)} hrs ÷ ${m.totalShifts} shift${m.totalShifts === 1 ? '' : 's'} in month`;
+
+        els.progressPercentLabel.textContent = `${m.rawPercent.toFixed(1)}%`;
+        els.progressHoursLabel.textContent = `${fmt2(m.actualHours)} / ${fmt2(m.target)}h`;
+        els.progressBarFill.style.width = `${m.clampedPercent.toFixed(1)}%`;
+        els.loggedSummaryText.textContent = `Logged: ${fmt2(m.actualHours)} hrs`;
+        els.remainingHoursSummaryText.textContent = `Remaining: ${fmt2(m.remainingHours)} hrs`;
+
+        els.shiftsLeftBadge.textContent = `${m.remainingShifts} left`;
+
+        els.hoursSourceHint.textContent = state.hoursMode === 'logs'
+          ? `Synced (${state.logs.length} log${state.logs.length === 1 ? '' : 's'})`
+          : 'Manual total';
+
+        if (m.remainingHours <= 0) {
+          els.remainingAvgPerShift.textContent = '0.00h';
+          els.remainingAvgPerShift.className = 'text-2xl sm:text-3xl font-extrabold tabular-nums text-md-tertiary';
+          els.remainingAvgSubtext.textContent = 'Monthly target reached!';
+        } else if (m.remainingShifts > 0) {
+          els.remainingAvgPerShift.textContent = `${fmt2(m.remainingAvgPerShift)}h`;
+          const isHeavy = m.remainingAvgPerShift > m.baselineHoursPerShift + 1.5;
+          els.remainingAvgPerShift.className = isHeavy
+            ? 'text-2xl sm:text-3xl font-extrabold tabular-nums text-amber-300'
+            : 'text-2xl sm:text-3xl font-extrabold tabular-nums text-md-onSurface';
+          els.remainingAvgSubtext.textContent = `${fmt2(m.remainingHours)}h across ${m.remainingShifts} shift${m.remainingShifts === 1 ? '' : 's'}`;
+        } else {
+          els.remainingAvgPerShift.textContent = `${fmt2(m.remainingAvgPerShift)}h`;
+          els.remainingAvgPerShift.className = 'text-2xl sm:text-3xl font-extrabold tabular-nums text-rose-400';
+          els.remainingAvgSubtext.textContent = '0 shifts left in schedule';
+        }
+
+        els.remainingHoursCard.textContent = `${fmt2(m.remainingHours)}h`;
+        els.remainingHoursCard.className = m.remainingHours <= 0
+          ? 'text-2xl sm:text-3xl font-extrabold tabular-nums text-md-tertiary'
+          : 'text-2xl sm:text-3xl font-extrabold tabular-nums text-md-onSurface';
+        els.remainingShiftsCardSubtext.textContent = `${m.remainingShifts} shift${m.remainingShifts === 1 ? '' : 's'} remaining`;
+
+        els.currentAvgPerShift.textContent = `${fmt2(m.currentAvgPerShift)}h`;
+        els.currentAvgSubtext.textContent = m.completedShifts > 0
+          ? `Across ${m.completedShifts} completed shift${m.completedShifts === 1 ? '' : 's'}`
+          : 'No completed shifts marked';
+
+        els.projectedMonthlyHours.textContent = `${fmt2(m.projectedTotal)}h`;
+        if (m.actualHours >= m.target) {
+          els.paceStatusText.textContent = 'Target achieved ✓';
+          els.paceStatusText.className = 'text-[11px] font-semibold text-md-tertiary mt-0.5';
+        } else if (m.completedShifts === 0 && m.actualHours === 0) {
+          els.paceStatusText.textContent = 'On baseline pace';
+          els.paceStatusText.className = 'text-[11px] font-medium text-md-onSurfaceVariant mt-0.5';
+        } else if (m.projectedTotal >= m.target) {
+          els.paceStatusText.textContent = 'Ahead / on track for target';
+          els.paceStatusText.className = 'text-[11px] font-semibold text-emerald-300 mt-0.5';
+        } else {
+          const shortfall = m.target - m.projectedTotal;
+          els.paceStatusText.textContent = `${fmt2(shortfall)}h behind pace`;
+          els.paceStatusText.className = 'text-[11px] font-semibold text-amber-300 mt-0.5';
+        }
+
+        // Render Pay & Earnings summary card
+        els.earnedPaySoFar.textContent = fmtMoney(m.earnedPay);
+        els.earnedPaySubtext.textContent = `${fmt2(m.actualHours)} hrs logged`;
+
+        els.projectedMonthlyPay.textContent = fmtMoney(m.projectedMonthlyPay);
+        els.projectedMonthlyPaySubtext.textContent = `${fmt2(m.projectedTotal)}h est. @ ${fmtMoney(m.defaultRate)}/hr`;
+
+        els.effectiveAvgPayPerShift.textContent = fmtMoney(m.effectiveAvgPayPerShift);
+        els.effectiveAvgPaySubtext.textContent = m.completedShifts > 0
+          ? `Across ${m.completedShifts} completed shift${m.completedShifts === 1 ? '' : 's'}`
+          : `Est. across ${m.totalShifts} month shifts`;
+
+        updateLiveTimerDisplays();
+        renderShiftLogs();
+      }
+
+      /**
+       * Renders individual shift log items with Clock In / Clock Out controls and shift pay
+       */
+      function renderShiftLogs() {
+        els.logCountBadge.textContent = `${state.logs.length} log${state.logs.length === 1 ? '' : 's'}`;
+        els.shiftLogsContainer.innerHTML = '';
+
+        const hasActiveClock = Boolean(getActiveClockLog());
+
+        if (state.logs.length === 0) {
+          const emptyEl = document.createElement('div');
+          emptyEl.className = 'p-4 rounded-2xl bg-md-surfaceContainerLow/60 border border-dashed border-md-outline text-center text-xs text-md-onSurfaceVariant';
+          emptyEl.textContent = 'No shift logs yet. Tap "Clock In" above or add a shift entry manually.';
+          els.shiftLogsContainer.appendChild(emptyEl);
+          return;
+        }
+
+        state.logs.forEach(entry => {
+          const isThisClockedIn = entry.status === 'clocked_in' && state.activeClock && state.activeClock.logId === entry.id;
+          const entryRate = getEntryRate(entry);
+          const entryPay = Number(entry.hours || 0) * entryRate;
+
+          const row = document.createElement('div');
+          row.className = isThisClockedIn
+            ? 'p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-400/50 flex flex-col gap-2.5 animate-fade-up'
+            : 'p-3 rounded-2xl bg-md-surfaceContainerLow border border-md-outlineVariant flex flex-col gap-2.5 animate-fade-up';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+          const leftInfo = document.createElement('div');
+          leftInfo.className = 'min-w-0';
+
+          const topLine = document.createElement('div');
+          topLine.className = 'flex flex-wrap items-center gap-2';
+
+          const hoursBadge = document.createElement('span');
+          hoursBadge.className = 'text-sm font-extrabold tabular-nums text-md-primary';
+          hoursBadge.textContent = `${fmt2(entry.hours)} hrs`;
+
+          const payBadge = document.createElement('span');
+          payBadge.className = 'text-sm font-extrabold tabular-nums text-md-tertiary';
+          payBadge.textContent = fmtMoney(entryPay);
+
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'text-xs font-medium text-md-onSurfaceVariant tabular-nums';
+          dateSpan.textContent = entry.date || 'No date';
+
+          const statusBadge = document.createElement('span');
+          if (isThisClockedIn) {
+            statusBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+            statusBadge.textContent = 'Clocked In';
+          } else if (entry.status === 'planned') {
+            statusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-400/25';
+            statusBadge.textContent = 'Planned';
+          } else {
+            statusBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-md-surfaceContainerHigh text-md-onSurfaceVariant';
+            statusBadge.textContent = 'Completed';
+          }
+
+          topLine.appendChild(hoursBadge);
+          topLine.appendChild(payBadge);
+          topLine.appendChild(dateSpan);
+          topLine.appendChild(statusBadge);
+
+          if (entry.isOvernight) {
+            const nightBadge = document.createElement('span');
+            nightBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30';
+            nightBadge.textContent = 'Night Shift (+1d)';
+            topLine.appendChild(nightBadge);
+          }
+
+          const boundaryInfo = getMonthBoundaryInfo(entry);
+          if (boundaryInfo.isFirstDay || boundaryInfo.isLastDay) {
+            const boundaryBadge = document.createElement('span');
+            boundaryBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 tabular-nums';
+            boundaryBadge.textContent = boundaryInfo.extraHours > 0
+              ? `${boundaryInfo.label} (+${fmt2(boundaryInfo.extraHours)}h)`
+              : boundaryInfo.label;
+            topLine.appendChild(boundaryBadge);
+          }
+
+          leftInfo.appendChild(topLine);
+
+          if (entry.startTime || entry.endTime) {
+            const windowLine = document.createElement('div');
+            windowLine.className = 'text-xs font-semibold text-md-onSurface/90 tabular-nums mt-1';
+            const sStr = entry.startTime || '--:--';
+            const eStr = entry.endTime || (isThisClockedIn ? 'Running' : '--:--');
+            windowLine.textContent = `Shift Window: ${sStr} → ${eStr}${entry.isOvernight ? ' (next day)' : ''}`;
+            leftInfo.appendChild(windowLine);
+          }
+
+          if (isThisClockedIn) {
+            const liveLine = document.createElement('div');
+            liveLine.className = 'text-xs font-semibold text-emerald-300 tabular-nums mt-1';
+            liveLine.innerHTML = `In ${formatClockTime(entry.clockInTime)} · <span id="live-row-timer-${entry.id}">00:00:00 (0.00h · ${fmtMoney(0)})</span>`;
+            leftInfo.appendChild(liveLine);
+          } else if (entry.clockInTime || entry.clockOutTime) {
+            const timeRange = document.createElement('div');
+            timeRange.className = 'text-[11px] text-md-onSurfaceVariant tabular-nums mt-0.5';
+            const inStr = formatClockTime(entry.clockInTime);
+            const outStr = entry.clockOutTime ? formatClockTime(entry.clockOutTime) : 'Active';
+            timeRange.textContent = `Clock ${inStr} → ${outStr}`;
+            leftInfo.appendChild(timeRange);
+          }
+
+          if (entry.note) {
+            const noteSpan = document.createElement('p');
+            noteSpan.className = 'text-xs text-md-onSurfaceVariant truncate mt-0.5';
+            noteSpan.textContent = entry.note;
+            leftInfo.appendChild(noteSpan);
+          }
+
+          const actionsWrap = document.createElement('div');
+          actionsWrap.className = 'flex items-center justify-end gap-2 shrink-0';
+
+          // Per-shift hourly rate inline editor
+          const rateBox = document.createElement('div');
+          rateBox.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-md-surfaceContainer border border-md-outline';
+          const rateSym = document.createElement('span');
+          rateSym.className = 'text-xs font-bold text-md-tertiary';
+          rateSym.textContent = state.currency || DEFAULT_CURRENCY;
+
+          const perShiftRateInput = document.createElement('input');
+          perShiftRateInput.type = 'number';
+          perShiftRateInput.step = '0.01';
+          perShiftRateInput.min = '0';
+          perShiftRateInput.max = '5000';
+          perShiftRateInput.setAttribute('aria-label', 'Hourly rate for this shift');
+          perShiftRateInput.className = 'w-14 bg-transparent text-xs font-bold tabular-nums text-md-onSurface focus:outline-none';
+          perShiftRateInput.value = fmt2(entryRate);
+          perShiftRateInput.addEventListener('change', (e) => {
+            const val = parseFloat(e.target.value);
+            if (Number.isFinite(val) && val >= 0) {
+              entry.rate = Number(val.toFixed(2));
+              saveState();
+              render();
+            } else {
+              e.target.value = fmt2(entryRate);
+            }
+          });
+
+          const rateSuffix = document.createElement('span');
+          rateSuffix.className = 'text-[10px] text-md-onSurfaceVariant';
+          rateSuffix.textContent = '/h';
+
+          rateBox.appendChild(rateSym);
+          rateBox.appendChild(perShiftRateInput);
+          rateBox.appendChild(rateSuffix);
+          actionsWrap.appendChild(rateBox);
+
+          if (isThisClockedIn) {
+            const clockOutBtn = document.createElement('button');
+            clockOutBtn.type = 'button';
+            clockOutBtn.className = 'min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 active:scale-95 text-white text-xs font-bold transition';
+            clockOutBtn.textContent = 'Clock Out';
+            clockOutBtn.addEventListener('click', clockOutShift);
+            actionsWrap.appendChild(clockOutBtn);
+          } else if (!hasActiveClock && (entry.status === 'planned' || Number(entry.hours) === 0)) {
+            const clockInBtn = document.createElement('button');
+            clockInBtn.type = 'button';
+            clockInBtn.className = 'min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 active:scale-95 text-emerald-300 text-xs font-bold transition';
+            clockInBtn.textContent = 'Clock In';
+            clockInBtn.addEventListener('click', () => clockInShift(entry.id));
+            actionsWrap.appendChild(clockInBtn);
+          }
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.title = 'Delete log entry';
+          deleteBtn.setAttribute('aria-label', 'Delete log entry');
+          deleteBtn.className = 'min-h-[40px] min-w-[40px] p-2 rounded-xl bg-md-surfaceContainerHigh hover:bg-rose-950/70 active:scale-95 text-md-onSurfaceVariant hover:text-rose-300 flex items-center justify-center transition shrink-0';
+          deleteBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          `;
+
+          deleteBtn.addEventListener('click', () => {
+            if (isThisClockedIn) {
+              state.activeClock = null;
+              ensureLiveTicker();
+            }
+            state.logs = state.logs.filter(item => item.id !== entry.id);
+            syncActualHoursFromLogs();
+            saveState();
+            render();
+            showBanner('Shift log removed.', 'info');
+          });
+
+          actionsWrap.appendChild(deleteBtn);
+
+          topRow.appendChild(leftInfo);
+          topRow.appendChild(actionsWrap);
+          row.appendChild(topRow);
+          els.shiftLogsContainer.appendChild(row);
+        });
+      }
+
+      /**
+       * Updates total monthly shifts safely
+       */
+      function setTotalShifts(nextVal, source = 'manual') {
+        const parsed = Math.floor(Number(nextVal));
+        if (!Number.isFinite(parsed) || parsed < 1) return;
+        state.totalShifts = Math.min(62, parsed);
+        state.shiftsSource = source;
+        if (state.completedShifts > state.totalShifts) {
+          state.completedShifts = state.totalShifts;
+        }
+        saveState();
+        render();
+      }
+
+      /**
+       * Updates completed shifts safely
+       */
+      function setCompletedShifts(nextVal) {
+        const parsed = Math.floor(Number(nextVal));
+        if (!Number.isFinite(parsed) || parsed < 0) return;
+        state.completedShifts = Math.min(state.totalShifts, parsed);
+        saveState();
+        render();
+      }
+
+      // Calendar Modal Event Listeners
+      els.openCalendarModalBtn.addEventListener('click', openCalendarModal);
+      els.syncCalendarInlineBtn.addEventListener('click', openCalendarModal);
+      els.closeCalendarModalBtn.addEventListener('click', closeCalendarModal);
+      els.cancelCalendarModalBtn.addEventListener('click', closeCalendarModal);
+
+      els.calendarLookupModal.addEventListener('click', (e) => {
+        if (e.target === els.calendarLookupModal) {
+          closeCalendarModal();
+        }
+      });
+
+      els.calendarMonthSelect.addEventListener('change', (e) => {
+        state.calendarMonth = e.target.value;
+        ensureMonthInState(state.calendarMonth);
+        els.calendarRawEditor.value = serializeEventsToEditorText(getCurrentMonthEvents());
+        saveState();
+        renderCalendarModalContent();
+      });
+
+      els.refreshCalendarBtn.addEventListener('click', () => {
+        ensureMonthInState(state.calendarMonth);
+        els.calendarRawEditor.value = serializeEventsToEditorText(getCurrentMonthEvents());
+        renderCalendarModalContent();
+        showBanner(`Refreshed ${state.calendarMonth} calendar lookup.`, 'info');
+      });
+
+      els.toggleEditorDrawerBtn.addEventListener('click', () => {
+        els.calendarEditorPanel.classList.toggle('hidden');
+        if (!els.calendarEditorPanel.classList.contains('hidden')) {
+          els.calendarRawEditor.value = serializeEventsToEditorText(getCurrentMonthEvents());
+        }
+      });
+
+      els.restoreMonthDefaultsBtn.addEventListener('click', () => {
+        if (BUILTIN_CALENDAR_MONTHS[state.calendarMonth]) {
+          state.calendarEventsByMonth[state.calendarMonth] = cloneMonthEvents(state.calendarMonth);
+          state.selectedCalendarIds[state.calendarMonth] = state.calendarEventsByMonth[state.calendarMonth]
+            .filter(ev => ev.isShiftDefault)
+            .map(ev => ev.id);
+        } else {
+          delete state.calendarEventsByMonth[state.calendarMonth];
+          delete state.selectedCalendarIds[state.calendarMonth];
+          ensureMonthInState(state.calendarMonth);
+        }
+        els.calendarRawEditor.value = serializeEventsToEditorText(getCurrentMonthEvents());
+        saveState();
+        renderCalendarModalContent();
+        showBanner('Restored default calendar entries for month.', 'info');
+      });
+
+      els.applyParsedCalendarBtn.addEventListener('click', () => {
+        const parsedEvents = parseEditorTextToEvents(els.calendarRawEditor.value, state.calendarMonth);
+        state.calendarEventsByMonth[state.calendarMonth] = parsedEvents;
+        state.selectedCalendarIds[state.calendarMonth] = parsedEvents
+          .filter(ev => ev.isShiftDefault)
+          .map(ev => ev.id);
+        saveState();
+        renderCalendarModalContent();
+        showBanner(`Updated ${parsedEvents.length} calendar entries (${state.selectedCalendarIds[state.calendarMonth].length} Work shifts selected).`, 'success');
+      });
+
+      els.selectWorkOnlyBtn.addEventListener('click', () => {
+        const workIds = getCurrentMonthEvents()
+          .filter(ev => ev.category === 'work' || ev.title.trim().toLowerCase() === 'work')
+          .map(ev => ev.id);
+        setSelectedMonthEventIds(workIds);
+        renderCalendarModalContent();
+      });
+
+      els.selectAllEventsBtn.addEventListener('click', () => {
+        setSelectedMonthEventIds(getCurrentMonthEvents().map(ev => ev.id));
+        renderCalendarModalContent();
+      });
+
+      els.clearAllEventsBtn.addEventListener('click', () => {
+        setSelectedMonthEventIds([]);
+        renderCalendarModalContent();
+      });
+
+      els.applyCalendarShiftsBtn.addEventListener('click', applySelectedCalendarShifts);
+
+      // Clock In / Out Event Listeners
+      els.logStartTimeInput.addEventListener('input', updateShiftTimePreview);
+      els.logEndTimeInput.addEventListener('input', updateShiftTimePreview);
+      els.headerClockInBtn.addEventListener('click', () => clockInShift(null));
+      els.bannerClockOutBtn.addEventListener('click', clockOutShift);
+
+      // Toggle Target Hours Settings Panel
+      els.toggleTargetBtn.addEventListener('click', () => {
+        els.targetSettingsPanel.classList.toggle('hidden');
+      });
+
+      // Custom Monthly Target Hours Input
+      els.targetHoursInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val) && val > 0) {
+          state.targetHours = Math.min(1000, val);
+          saveState();
+          render();
+        }
+      });
+
+      // Reset Monthly Target back to 173.33h
+      els.defaultTargetBtn.addEventListener('click', () => {
+        state.targetHours = DEFAULT_TARGET_HOURS;
+        els.targetHoursInput.value = DEFAULT_TARGET_HOURS;
+        saveState();
+        render();
+        showBanner('Monthly target restored to 173.33 hours.', 'success');
+      });
+
+      // Default Hourly Pay Rate & Currency Listeners
+      function updateDefaultPayRate(rawVal) {
+        const val = parseFloat(rawVal);
+        if (Number.isFinite(val) && val >= 0) {
+          state.payRate = Math.min(5000, Number(val.toFixed(2)));
+          saveState();
+          render();
+        }
+      }
+
+      els.defaultPayRateInput.addEventListener('input', (e) => updateDefaultPayRate(e.target.value));
+      els.quickPayRateInput.addEventListener('input', (e) => updateDefaultPayRate(e.target.value));
+      els.quickPayRateInput.addEventListener('change', (e) => {
+        updateDefaultPayRate(e.target.value);
+        e.target.value = fmt2(state.payRate);
+      });
+
+      els.currencySelectInput.addEventListener('change', (e) => {
+        const chosen = e.target.value;
+        if (['£', '$', '€'].includes(chosen)) {
+          state.currency = chosen;
+          saveState();
+          render();
+          showBanner(`Currency updated to ${chosen}.`, 'info');
+        }
+      });
+
+      // Completed Shifts Stepper & Input
+      els.decrementTotalShifts.addEventListener('click', () => setTotalShifts(state.totalShifts - 1, 'manual'));
+      els.incrementTotalShifts.addEventListener('click', () => setTotalShifts(state.totalShifts + 1, 'manual'));
+      els.totalShiftsInput.addEventListener('change', (e) => setTotalShifts(e.target.value, 'manual'));
+      els.totalShiftsInput.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (Number.isFinite(val) && val >= 1) {
+          setTotalShifts(val, 'manual');
+        }
+      });
+
+      els.decrementCompletedShifts.addEventListener('click', () => setCompletedShifts(state.completedShifts - 1));
+      els.incrementCompletedShifts.addEventListener('click', () => setCompletedShifts(state.completedShifts + 1));
+      els.completedShiftsInput.addEventListener('change', (e) => setCompletedShifts(e.target.value));
+      els.completedShiftsInput.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (Number.isFinite(val) && val >= 0) {
+          setCompletedShifts(val);
+        }
+      });
+
+      // Sync completed shifts count from completed shift logs
+      els.syncShiftsFromLogBtn.addEventListener('click', () => {
+        const count = state.logs.filter(item => item.status === 'completed').length;
+        setCompletedShifts(count);
+        showBanner(`Completed shifts set to ${count} from completed shift logs.`, 'info');
+      });
+
+      // Direct Actual Hours Worked Input
+      els.actualHoursInput.addEventListener('input', (e) => {
+        const raw = e.target.value;
+        if (raw === '') {
+          state.actualHours = 0;
+          state.hoursMode = 'manual';
+          saveState();
+          render();
+          return;
+        }
+        const val = parseFloat(raw);
+        if (Number.isFinite(val) && val >= 0) {
+          state.actualHours = Math.min(1000, val);
+          state.hoursMode = 'manual';
+          saveState();
+          render();
+        }
+      });
+
+      // Quick +8h shift button
+      els.quickAdd8Btn.addEventListener('click', () => {
+        state.actualHours = Number((Number(state.actualHours || 0) + 8).toFixed(2));
+        state.hoursMode = 'manual';
+        if (state.completedShifts < state.totalShifts) {
+          state.completedShifts += 1;
+        }
+        saveState();
+        render();
+        showBanner('Added +8.00 hrs and incremented completed shifts.', 'success');
+      });
+
+      // Add Individual Shift Log Form (completed if hours > 0, or planned shift ready to Clock In if 0)
+      els.addShiftLogForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const startInputVal = els.logStartTimeInput.value.trim();
+        const endInputVal = els.logEndTimeInput.value.trim();
+        const timeWindow = (startInputVal && endInputVal)
+          ? computeShiftWindowDuration(startInputVal, endInputVal)
+          : { valid: false, hours: 0, isOvernight: false };
+
+        const rawHours = els.logHoursInput.value;
+        let hoursVal = 0;
+        if (rawHours !== '' && Number.isFinite(parseFloat(rawHours))) {
+          hoursVal = parseFloat(rawHours);
+        } else if (timeWindow.valid) {
+          hoursVal = timeWindow.hours;
+        }
+
+        if (!Number.isFinite(hoursVal) || hoursVal < 0) {
+          showBanner('Please enter valid hours worked (0 or greater).', 'error');
+          return;
+        }
+
+        const isPlannedZero = hoursVal === 0 && !timeWindow.valid;
+        const parsedRate = parseFloat(els.logRateInput.value);
+        const shiftRate = Number.isFinite(parsedRate) && parsedRate >= 0
+          ? Number(parsedRate.toFixed(2))
+          : Number(state.payRate || 0);
+
+        const newEntry = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          date: els.logDateInput.value || new Date().toISOString().split('T')[0],
+          startTime: startInputVal,
+          endTime: endInputVal,
+          isOvernight: Boolean(timeWindow.isOvernight),
+          hours: Number(hoursVal.toFixed(2)),
+          rate: shiftRate,
+          note: els.logNoteInput.value.trim(),
+          clockInTime: null,
+          clockOutTime: null,
+          status: isPlannedZero ? 'planned' : 'completed'
+        };
+
+        state.logs.unshift(newEntry);
+
+        state.hoursMode = 'logs';
+        syncActualHoursFromLogs();
+
+        if (!isPlannedZero && state.completedShifts < state.totalShifts) {
+          state.completedShifts += 1;
+        }
+
+        els.logStartTimeInput.value = '';
+        els.logEndTimeInput.value = '';
+        els.logHoursInput.value = '';
+        els.logRateInput.value = '';
+        els.logNoteInput.value = '';
+        updateShiftTimePreview();
+
+        saveState();
+        render();
+        showBanner(
+          isPlannedZero
+            ? `Added planned shift (${fmtMoney(shiftRate)}/hr) — tap Clock In when ready.`
+            : `Logged ${fmt2(newEntry.hours)} hrs${newEntry.isOvernight ? ' (Night Shift +1d)' : ''} (${fmtMoney(newEntry.hours * shiftRate)}) — remaining average updated.`,
+          'success'
+        );
+      });
+
+      // Reset Month Data with two-step inline confirmation banner
+      els.resetMonthBtn.addEventListener('click', () => {
+        if (!pendingResetConfirm) {
+          pendingResetConfirm = true;
+          showBanner('Reset all monthly hours, shifts, and logs?', 'error', [
+            {
+              label: 'Reset',
+              className: 'px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition',
+              onClick: () => {
+                pendingResetConfirm = false;
+                if (liveTickerInterval) {
+                  clearInterval(liveTickerInterval);
+                  liveTickerInterval = null;
+                }
+                const fresh = createDefaultState();
+                fresh.targetHours = state.targetHours;
+                fresh.payRate = state.payRate;
+                fresh.currency = state.currency;
+                state = fresh;
+                saveState();
+                render();
+                showBanner('Month data reset cleanly.', 'success');
+              }
+            },
+            {
+              label: 'Cancel',
+              className: 'px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition',
+              onClick: hideBanner
+            }
+          ]);
+        } else {
+          hideBanner();
+        }
+      });
+
+      // Start live ticker if page was reloaded while clocked in, and render initial UI
+      ensureLiveTicker();
+      render();
+    })();
+  </script>
+</body>
+</html>
