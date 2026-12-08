@@ -390,14 +390,6 @@
         <div class="tagline">Your shifts, hours and pay — all in one place.</div>
       </div>
     </div>
-    <nav class="theme-bar" aria-label="Choose app background">
-      <span class="theme-label">CHOOSE YOUR VIBE</span>
-      <button type="button" class="theme-choice" data-theme-choice="aurora" aria-pressed="true"><span class="theme-dot" style="--swatch-a:#7790ee;--swatch-b:#35c49a"></span>Aurora</button>
-      <button type="button" class="theme-choice" data-theme-choice="sunset" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#ff8a5b;--swatch-b:#ffcf5c"></span>Sunset</button>
-      <button type="button" class="theme-choice" data-theme-choice="lagoon" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#27d8c4;--swatch-b:#4f8cff"></span>Lagoon</button>
-      <button type="button" class="theme-choice" data-theme-choice="berry" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#ff68b4;--swatch-b:#a98bff"></span>Berry</button>
-      <button type="button" class="theme-choice" data-theme-choice="citrus" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#b5e34b;--swatch-b:#ffb547"></span>Citrus</button>
-    </nav>
   </header>
 
   <main class="wrap">
@@ -461,7 +453,13 @@
 
     <!-- 7. Pay Breakdown Panel -->
     <section class="panel">
-      <h2>Pay breakdown</h2>
+      <div class="row between" style="gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        <h2 style="margin:0">Pay breakdown</h2>
+        <div class="field" style="min-width:170px;max-width:230px;margin:0">
+          <label for="payBreakdownMonth">Payroll month</label>
+          <select id="payBreakdownMonth" aria-label="Choose pay breakdown month"></select>
+        </div>
+      </div>
       <!-- 4-card Day/Night split view (shown when splitRates checkbox is ticked) -->
       <div class="stats hidden" id="paySplitGrid">
         <div class="stat">
@@ -595,7 +593,7 @@
           <button type="button" class="danger hidden" id="deleteShift">Delete</button>
           <div class="row" style="margin-left:auto">
             <button type="button" id="cancelForm">Cancel</button>
-            <button type="submit" class="primary">Save shift</button>
+            <button type="button" id="saveShiftBtn" class="primary">Save shift</button>
           </div>
         </div>
       </form>
@@ -657,13 +655,13 @@
           <input type="number" id="targetHours" min="1" step="0.01">
         </div>
         <div class="field full">
-          <label for="hourlyRate">Standard hourly rate (£)</label>
+          <label for="hourlyRate">Flat hourly rate (£) — when day/night rates are off</label>
           <input type="number" id="hourlyRate" min="0" step="0.01">
         </div>
         <div class="field full">
           <label for="splitRates" style="display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--text);font-weight:700;margin:4px 0">
             <input type="checkbox" id="splitRates" style="width:18px;height:18px;accent-color:var(--purple);cursor:pointer;margin:0">
-            <span>Enable separate day/night rates</span>
+            <span>Enable separate day/night rates (night window: 10pm–4am)</span>
           </label>
         </div>
         <div class="field" id="dayRateField">
@@ -675,7 +673,17 @@
           <input type="number" id="nightRate" min="0" step="0.01">
         </div>
       </div>
-      <div class="notice">Monthly shift target is calculated automatically from the planned working days in your saved rota pattern.</div>
+      <div class="notice">When separate rates are enabled, 22:00–04:00 is paid at the night rate and all other hours at the day rate. When disabled, every hour is paid at the flat hourly rate above. Monthly shift targets are calculated automatically from your saved rota pattern.</div>
+      <div class="field full" style="margin-top:18px">
+        <label>Colour theme</label>
+        <nav class="theme-bar" aria-label="Choose app background" style="max-width:none;margin:8px 0 0;padding:0">
+          <button type="button" class="theme-choice" data-theme-choice="aurora" aria-pressed="true"><span class="theme-dot" style="--swatch-a:#7790ee;--swatch-b:#35c49a"></span>Aurora</button>
+          <button type="button" class="theme-choice" data-theme-choice="sunset" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#ff8a5b;--swatch-b:#ffcf5c"></span>Sunset</button>
+          <button type="button" class="theme-choice" data-theme-choice="lagoon" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#27d8c4;--swatch-b:#4f8cff"></span>Lagoon</button>
+          <button type="button" class="theme-choice" data-theme-choice="berry" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#ff68b4;--swatch-b:#a98bff"></span>Berry</button>
+          <button type="button" class="theme-choice" data-theme-choice="citrus" aria-pressed="false"><span class="theme-dot" style="--swatch-a:#b5e34b;--swatch-b:#ffb547"></span>Citrus</button>
+        </nav>
+      </div>
       <div class="row" style="margin-top:14px;flex-wrap:wrap">
         <button type="button" class="primary" id="saveSettings">Save settings</button>
         <button type="button" class="danger" id="clearAllData">Clear all data</button>
@@ -720,6 +728,7 @@
       let data = fresh();
       let view = new Date();
       let selected = today();
+      let payBreakdownMonth = monthKey(today());
       let editingId = null;
       let showAll = false;
       let sortAsc = true;
@@ -908,7 +917,7 @@
             for (let t = segStart; t < segEnd; t += 60000) {
               const d = new Date(t);
               const mins = d.getHours() * 60 + d.getMinutes();
-              if (mins >= 1320 || mins < 360) monthNightMins++;
+              if (mins >= 1320 || mins < 240) monthNightMins++;
               else monthDayMins++;
             }
           }
@@ -1037,6 +1046,68 @@
         }[c]));
       }
 
+      function availablePayMonths() {
+        const months = new Set([monthKey(today()), viewMonthKey()]);
+        data.shifts.forEach(s => {
+          const interval = shiftInterval(s);
+          months.add(monthKey(s.date));
+          if (interval) months.add(monthKey(dateKey(new Date(interval.end.getTime() - 1))));
+        });
+        const valid = [...months].filter(m => /^\d{4}-\d{2}$/.test(m)).sort();
+        if (!valid.length) return [monthKey(today())];
+        const [sy, sm] = valid[0].split('-').map(Number);
+        const [ey, em] = valid[valid.length - 1].split('-').map(Number);
+        const out = [];
+        let y = sy, m = sm;
+        while (y < ey || (y === ey && m <= em)) {
+          out.push(`${y}-${pad(m)}`);
+          m++;
+          if (m > 12) { m = 1; y++; }
+        }
+        return out;
+      }
+
+      function renderPayBreakdown() {
+        const months = availablePayMonths();
+        if (!months.includes(payBreakdownMonth)) payBreakdownMonth = months[months.length - 1];
+        const select = $('payBreakdownMonth');
+        select.innerHTML = months.slice().reverse().map(m => {
+          const [y, mo] = m.split('-').map(Number);
+          const label = new Date(y, mo - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+          return `<option value="${m}">${esc(label)}</option>`;
+        }).join('');
+        select.value = payBreakdownMonth;
+
+        let hours = 0, dh = 0, nh = 0;
+        data.shifts.forEach(s => {
+          const allocation = shiftAllocation(s, payBreakdownMonth);
+          if (allocation.hours <= 0) return;
+          hours += allocation.hours;
+          const split = nightDayForMonth(s, payBreakdownMonth);
+          dh += split.day;
+          nh += split.night;
+        });
+        const dp = dh * data.dayRate;
+        const np = nh * data.nightRate;
+        const totalPay = data.splitRates ? dp + np : hours * data.hourlyRate;
+
+        if (data.splitRates) {
+          $('paySplitGrid').classList.remove('hidden');
+          $('payStandardGrid').classList.add('hidden');
+          $('dayHours').textContent = dh.toFixed(2) + 'h';
+          $('nightHours').textContent = nh.toFixed(2) + 'h';
+          $('dayPay').textContent = money(dp);
+          $('nightPay').textContent = money(np);
+          $('payBreakdownNotice').textContent = 'Night rate applies only from 22:00 to 04:00. All other timed hours use the day rate; hours-only entries use the day rate.';
+        } else {
+          $('paySplitGrid').classList.add('hidden');
+          $('payStandardGrid').classList.remove('hidden');
+          $('stdHours').textContent = hours.toFixed(2) + 'h';
+          $('stdPay').textContent = money(totalPay);
+          $('payBreakdownNotice').textContent = 'All hours in the selected month are calculated at your flat hourly rate.';
+        }
+      }
+
       function render() {
         const st = stats();
         const pct = st.effective ? Math.min(100, (st.hours / st.effective) * 100) : 0;
@@ -1062,24 +1133,8 @@
           $('avgRemaining').textContent = 'All planned shifts logged';
         }
 
-        // Conditional Pay Breakdown (2 cards vs 4 cards)
-        if (data.splitRates) {
-          $('paySplitGrid').classList.remove('hidden');
-          $('payStandardGrid').classList.add('hidden');
-          $('dayHours').textContent = st.dh.toFixed(2) + 'h';
-          $('nightHours').textContent = st.nh.toFixed(2) + 'h';
-          $('dayPay').textContent = money(st.dp);
-          $('nightPay').textContent = money(st.np);
-          $('payBreakdownNotice').textContent =
-            'Night hours are calculated from timed shifts using the 22:00–06:00 window. Hours-only shifts use the day hourly rate.';
-        } else {
-          $('paySplitGrid').classList.add('hidden');
-          $('payStandardGrid').classList.remove('hidden');
-          $('stdHours').textContent = st.hours.toFixed(2) + 'h';
-          $('stdPay').textContent = money(st.pay);
-          $('payBreakdownNotice').textContent =
-            'All hours are calculated at your standard hourly rate. Tick "Enable separate day/night rates" in Settings to split day and night pay.';
-        }
+        // Pay breakdown has its own month selector, independent of the calendar.
+        renderPayBreakdown();
 
         $('rotaStatus').textContent = data.rota && data.rota.anchorDate ? 'Active' : 'Not set';
 
@@ -1207,7 +1262,7 @@
 
         $('shiftList').querySelectorAll('[data-edit]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const s = data.shifts.find(x => x.id === btn.dataset.edit);
+            const s = data.shifts.find(x => String(x.id) === String(btn.dataset.edit));
             if (s) {
               selected = s.date;
               openShift(s.date, s);
@@ -1223,7 +1278,7 @@
       }
 
       function openShift(date, s = null) {
-        editingId = s ? s.id : null;
+        editingId = s ? String(s.id) : null;
         $('modalTitle').textContent = s ? 'Edit shift' : 'Add shift';
         $('fDate').value = s ? s.date : date;
         $('fType').value = s && s.startTime ? 'timed' : (s ? 'hours' : 'timed');
@@ -1467,9 +1522,13 @@
           source: 'manual'
         };
 
-        if (editingId) {
-          const i = data.shifts.findIndex(x => x.id === editingId);
+        const wasEditing = editingId !== null;
+        if (wasEditing) {
+          const i = data.shifts.findIndex(x => String(x.id) === String(editingId));
           if (i !== -1) {
+            // Preserve the original ID and source so edits update the saved row
+            // rather than creating a duplicate or changing its origin.
+            payload.id = data.shifts[i].id;
             payload.source = data.shifts[i].source || 'manual';
             data.shifts[i] = payload;
           } else {
@@ -1483,12 +1542,12 @@
         persist();
         closeShift();
         render();
-        toast(editingId ? 'Shift updated.' : 'Shift added.');
+        toast(wasEditing ? 'Shift updated.' : 'Shift added.');
       }
 
       function deleteCurrentShift() {
         if (!editingId) return;
-        data.shifts = data.shifts.filter(x => x.id !== editingId);
+        data.shifts = data.shifts.filter(x => String(x.id) !== String(editingId));
         persist();
         closeShift();
         render();
@@ -1580,6 +1639,9 @@
 
       on('fType', 'change', toggleType);
       on('shiftForm', 'submit', saveShiftForm);
+      // Use an explicit click handler for the modal button so saving an edited
+      // entry does not depend on browser form-submit behaviour.
+      on('saveShiftBtn', 'click', saveShiftForm);
       on('closeModal', 'click', closeShift);
       on('cancelForm', 'click', closeShift);
       on('deleteShift', 'click', deleteCurrentShift);
@@ -1592,6 +1654,7 @@
       on('settingsBtn', 'click', openSettings);
       on('closeSettings', 'click', closeSettings);
       on('splitRates', 'change', syncRateInputs);
+      on('payBreakdownMonth', 'change', e => { payBreakdownMonth = e.target.value; renderPayBreakdown(); });
       on('saveSettings', 'click', saveSettings);
       on('clearAllData', 'click', clearAllData);
 
