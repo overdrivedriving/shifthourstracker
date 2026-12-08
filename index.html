@@ -420,10 +420,6 @@
           <div class="k">Avg hrs / rem shift</div>
           <div class="v" id="avgRemStat">0.00h</div>
         </div>
-        <div class="stat">
-          <div class="k">Estimated pay</div>
-          <div class="v" id="payTotal">£0.00</div>
-        </div>
       </div>
       <div class="progress"><div id="progressBar"></div></div>
       <div class="row between tiny" style="margin-top:8px">
@@ -1126,7 +1122,6 @@
         $('avgRemStat').textContent = st.shiftsRemaining > 0
           ? st.avgHoursPerRemaining.toFixed(2) + 'h'
           : '0.00h';
-        $('payTotal').textContent = money(st.pay);
 
         $('progressBar').style.width = pct + '%';
         $('progressText').textContent = pct.toFixed(1) + '% of effective monthly target';
