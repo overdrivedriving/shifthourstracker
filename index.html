@@ -44,7 +44,7 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
       display: grid; place-items: center; flex: 0 0 auto;
     }
-    .logo svg { width: 31px; height: 31px; }
+    .logo img { width: 48px; height: 48px; object-fit: cover; border-radius: 15px; display: block; }
     .theme-bar { max-width: 900px; margin: 10px auto 0; padding: 0 16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .theme-label { color: var(--muted); font-size:11px; font-weight:750; margin-right:2px; }
     .theme-choice { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:20px; font-size:11px; background:rgba(8,15,28,.38); border:1px solid rgba(255,255,255,.22); color:var(--text); }
@@ -383,9 +383,7 @@
 <body>
   <header>
     <div class="brand">
-      <div class="logo" aria-label="Shift Pace icon">
-        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="17" cy="21" r="12" stroke="white" stroke-width="2.8"/><path d="M17 14v7l5 3M14 5h6M17 5v4M29 10l3-3M29 17h6" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 25l5 4 5-4" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
+      <div class="logo" aria-label="Shift Pace icon" style="padding:0;background:none;overflow:hidden;border-radius:16px"><img src="shiftpace-icon.png" alt="Shift Pace app icon"></div>
       <div>
         <h1>Shift Pace</h1>
         <div class="tagline">Your shifts, hours and pay — all in one place.</div>
@@ -489,6 +487,16 @@
         <div class="stat">
           <div class="k">Total pay (standard rate)</div>
           <div class="v" id="stdPay">£0.00</div>
+        </div>
+      </div>
+      <div class="stats" id="holidayPayGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
+        <div class="stat">
+          <div class="k">Holiday days</div>
+          <div class="v" id="holidayDays">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Holiday pay (normal rate)</div>
+          <div class="v" id="holidayPay">£0.00</div>
         </div>
       </div>
       <div class="notice" id="payBreakdownNotice">
@@ -1090,7 +1098,15 @@
         });
         const dp = dh * data.dayRate;
         const np = nh * data.nightRate;
-        const totalPay = data.splitRates ? dp + np : hours * data.hourlyRate;
+        const workedPay = data.splitRates ? dp + np : hours * data.hourlyRate;
+        const holidayEntries = Object.entries(data.holidays)
+          .filter(([date]) => monthKey(date) === payBreakdownMonth);
+        const holidayHours = holidayEntries.reduce((sum, [, holiday]) =>
+          sum + (Number(holiday && holiday.hoursDeducted) || 9.12), 0);
+        const holidayPay = holidayHours * data.hourlyRate;
+        const totalPay = workedPay + holidayPay;
+        $('holidayDays').textContent = String(holidayEntries.length);
+        $('holidayPay').textContent = money(holidayPay);
 
         if (data.splitRates) {
           $('paySplitGrid').classList.remove('hidden');
@@ -1100,13 +1116,13 @@
           $('dayPay').textContent = money(dp);
           $('nightPay').textContent = money(np);
           $('splitTotalPay').textContent = money(totalPay);
-          $('payBreakdownNotice').textContent = 'Total pay is the sum of day pay and night pay. Night rate applies only from 22:00 to 04:00. All other timed hours use the day rate; hours-only entries use the day rate.';
+          $('payBreakdownNotice').textContent = 'Total pay includes day pay, night pay and holiday pay. Holiday hours are paid at your standard hourly rate. Night rate applies only from 22:00 to 04:00.';
         } else {
           $('paySplitGrid').classList.add('hidden');
           $('payStandardGrid').classList.remove('hidden');
           $('stdHours').textContent = hours.toFixed(2) + 'h';
           $('stdPay').textContent = money(totalPay);
-          $('payBreakdownNotice').textContent = 'All hours in the selected month are calculated at your flat hourly rate.';
+          $('payBreakdownNotice').textContent = 'Worked hours and holiday hours are paid at your standard hourly rate. Holiday pay is included in total pay.';
         }
       }
 
