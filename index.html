@@ -474,7 +474,7 @@
           <div class="v" id="nightPay">£0.00</div>
         </div>
         <div class="stat">
-          <div class="k">Total pay</div>
+          <div class="k">Total pay (worked shifts only)</div>
           <div class="v" id="splitTotalPay">£0.00</div>
         </div>
       </div>
@@ -485,7 +485,7 @@
           <div class="v" id="stdHours">0.00h</div>
         </div>
         <div class="stat">
-          <div class="k">Total pay (standard rate)</div>
+          <div class="k">Total pay (worked shifts only)</div>
           <div class="v" id="stdPay">£0.00</div>
         </div>
       </div>
@@ -1104,7 +1104,7 @@
         const holidayHours = holidayEntries.reduce((sum, [, holiday]) =>
           sum + (Number(holiday && holiday.hoursDeducted) || 9.12), 0);
         const holidayPay = holidayHours * data.hourlyRate;
-        const totalPay = workedPay + holidayPay;
+        const totalPay = workedPay;
         $('holidayDays').textContent = String(holidayEntries.length);
         $('holidayPay').textContent = money(holidayPay);
 
@@ -1116,13 +1116,13 @@
           $('dayPay').textContent = money(dp);
           $('nightPay').textContent = money(np);
           $('splitTotalPay').textContent = money(totalPay);
-          $('payBreakdownNotice').textContent = 'Total pay includes day pay, night pay and holiday pay. Holiday hours are paid at your standard hourly rate. Night rate applies only from 22:00 to 04:00.';
+          $('payBreakdownNotice').textContent = 'Total pay includes worked day and night shifts only. Holiday pay is shown separately and is not included in total pay. Night rate applies only from 22:00 to 04:00.';
         } else {
           $('paySplitGrid').classList.add('hidden');
           $('payStandardGrid').classList.remove('hidden');
           $('stdHours').textContent = hours.toFixed(2) + 'h';
           $('stdPay').textContent = money(totalPay);
-          $('payBreakdownNotice').textContent = 'Worked hours and holiday hours are paid at your standard hourly rate. Holiday pay is included in total pay.';
+          $('payBreakdownNotice').textContent = 'Total pay includes worked hours only at your standard hourly rate. Holiday pay is shown separately and is not included in total pay.';
         }
       }
 
