@@ -489,6 +489,16 @@
           <div class="v" id="stdPay">£0.00</div>
         </div>
       </div>
+      <div class="stats" id="pensionBreakdownGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
+        <div class="stat">
+          <div class="k">Pension deduction (<span id="pensionRateLabel">0</span>%)</div>
+          <div class="v" id="pensionDeduction">£0.00</div>
+        </div>
+        <div class="stat">
+          <div class="k">Pay after pension (worked shifts)</div>
+          <div class="v" id="netPay">£0.00</div>
+        </div>
+      </div>
       <div class="stats" id="holidayPayGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px">
         <div class="stat">
           <div class="k">Holiday days</div>
@@ -579,11 +589,11 @@
           </div>
           <div class="field timed">
             <label for="fStart">Start</label>
-            <input type="time" id="fStart">
+            <input type="time" id="fStart" step="1">
           </div>
           <div class="field timed">
             <label for="fEnd">Finish</label>
-            <input type="time" id="fEnd">
+            <input type="time" id="fEnd" step="1">
           </div>
           <div class="field timed">
             <label for="fBreak">Unpaid break (minutes)</label>
@@ -634,7 +644,7 @@
         </div>
         <div class="field">
           <label for="rotaStart">Usual start time (optional)</label>
-          <input type="time" id="rotaStart">
+          <input type="time" id="rotaStart" step="1">
         </div>
         <div class="field full">
           <label for="rotaBreak">Usual unpaid break (minutes)</label>
@@ -668,6 +678,16 @@
           <input type="number" id="hourlyRate" min="0" step="0.01">
         </div>
         <div class="field full">
+          <label for="pensionEnabled" style="display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--text);font-weight:700;margin:4px 0">
+            <input type="checkbox" id="pensionEnabled" style="width:18px;height:18px;accent-color:var(--purple);cursor:pointer;margin:0">
+            <span>Enable pension deduction</span>
+          </label>
+        </div>
+        <div class="field full">
+          <label for="pensionRate">Pension percentage (%)</label>
+          <input type="number" id="pensionRate" min="0" max="100" step="0.01" value="0">
+        </div>
+        <div class="field full">
           <label for="splitRates" style="display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--text);font-weight:700;margin:4px 0">
             <input type="checkbox" id="splitRates" style="width:18px;height:18px;accent-color:var(--purple);cursor:pointer;margin:0">
             <span>Enable separate day/night rates (night window: 10pm–4am)</span>
@@ -682,7 +702,7 @@
           <input type="number" id="nightRate" min="0" step="0.01">
         </div>
       </div>
-      <div class="notice">When separate rates are enabled, 22:00–04:00 is paid at the night rate and all other hours at the day rate. When disabled, every hour is paid at the flat hourly rate above. Monthly shift targets are calculated automatically from your saved rota pattern.</div>
+      <div class="notice">When pension is enabled, the selected percentage is deducted from worked-shift gross pay. Holiday pay remains shown separately and is not included in this pension estimate. When separate rates are enabled, 22:00–04:00 is paid at the night rate and all other hours at the day rate. When disabled, every hour is paid at the flat hourly rate above. Monthly shift targets are calculated automatically from your saved rota pattern.</div>
       <div class="field full" style="margin-top:18px">
         <label>Colour theme</label>
         <nav class="theme-bar" aria-label="Choose app background" style="max-width:none;margin:8px 0 0;padding:0">
@@ -731,6 +751,8 @@
         splitRates: false,
         dayRate: 22.89,
         nightRate: 22.89,
+        pensionEnabled: false,
+        pensionRate: 0,
         activeClock: null
       });
 
@@ -764,12 +786,18 @@
         return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       }
 
+      function timeToSeconds(value) {
+        if (!value) return 0;
+        const parts = value.split(':').map(Number);
+        return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+      }
+
       function duration(a, b, br = 0) {
         if (!a || !b) return 0;
-        const x = Number(a.slice(0, 2)) * 60 + Number(a.slice(3, 5));
-        let y = Number(b.slice(0, 2)) * 60 + Number(b.slice(3, 5));
-        if (y <= x) y += 1440;
-        return Math.max(0, (y - x - br) / 60);
+        const x = timeToSeconds(a);
+        let y = timeToSeconds(b);
+        if (y <= x) y += 86400;
+        return Math.max(0, (y - x - br * 60) / 3600);
       }
 
       function migrate() {
@@ -848,9 +876,9 @@
       // from midnight to midnight. Monthly totals are sums of those daily portions.
       function shiftInterval(s) {
         if (!s.startTime || !s.endTime) return null;
-        const start = new Date(`${s.date}T${s.startTime}:00`);
+        const start = new Date(`${s.date}T${s.startTime.length === 5 ? s.startTime + ':00' : s.startTime}`);
         if (Number.isNaN(start.getTime())) return null;
-        const end = new Date(`${s.date}T${s.endTime}:00`);
+        const end = new Date(`${s.date}T${s.endTime.length === 5 ? s.endTime + ':00' : s.endTime}`);
         if (Number.isNaN(end.getTime())) return null;
         if (end <= start) end.setDate(end.getDate() + 1);
         return { start, end, spanMs: end - start };
@@ -923,11 +951,12 @@
           const segStart = Math.max(interval.start.getTime(), dayStart.getTime());
           const segEnd = Math.min(interval.end.getTime(), dayEnd.getTime());
           if ((!mk || monthKey(dayKey) === mk) && segEnd > segStart) {
-            for (let t = segStart; t < segEnd; t += 60000) {
+            for (let t = segStart; t < segEnd; t += 1000) {
               const d = new Date(t);
               const mins = d.getHours() * 60 + d.getMinutes();
-              if (mins >= 1320 || mins < 240) monthNightMins++;
-              else monthDayMins++;
+              const seconds = (segEnd - t) / 1000 >= 1 ? 1 : (segEnd - t) / 1000;
+              if (mins >= 1320 || mins < 240) monthNightMins += seconds / 60;
+              else monthDayMins += seconds / 60;
             }
           }
           cursor.setDate(cursor.getDate() + 1);
@@ -1105,6 +1134,14 @@
           sum + (Number(holiday && holiday.hoursDeducted) || 9.12), 0);
         const holidayPay = holidayHours * data.hourlyRate;
         const totalPay = workedPay;
+        const pensionDeduction = data.pensionEnabled
+          ? workedPay * Math.min(100, Math.max(0, Number(data.pensionRate) || 0)) / 100
+          : 0;
+        const netPay = workedPay - pensionDeduction;
+        $('pensionRateLabel').textContent = data.pensionEnabled ? String(Number(data.pensionRate) || 0) : 'off';
+        $('pensionDeduction').textContent = money(pensionDeduction);
+        $('netPay').textContent = money(netPay);
+        $('pensionBreakdownGrid').classList.toggle('hidden', !data.pensionEnabled);
         $('holidayDays').textContent = String(holidayEntries.length);
         $('holidayPay').textContent = money(holidayPay);
 
@@ -1184,17 +1221,17 @@
 
         for (let d = 1; d <= days; d++) {
           const k = `${y}-${pad(m + 1)}-${pad(d)}`;
-          const s = data.shifts.filter(x => shiftDailyAllocation(x, k).hours > 0);
+          // Show each shift only on its recorded start date in the calendar.
+          // Pay and monthly allocations still split at midnight where needed.
+          const s = data.shifts.filter(x => x.date === k);
           const isHol = data.holidays[k];
           const isOff = data.offDays[k];
           const plan = planned(k);
 
           let events = s
             .map(x => {
-              const part = shiftDailyAllocation(x, k);
-              const label = x.startTime ? `${x.startTime}–${x.endTime}` : `${part.hours.toFixed(2)}h`;
-              const portion = shiftInterval(x) && part.fraction < 1 ? ` (${part.hours.toFixed(2)}h)` : '';
-              return `<div class="event">${label}${portion}</div>`;
+              const label = x.startTime ? `${x.startTime}–${x.endTime}` : `${shiftHours(x).toFixed(2)}h`;
+              return `<div class="event">${label}</div>`;
             })
             .join('');
           if (isHol) events += '<div class="event hol">Holiday</div>';
@@ -1345,8 +1382,8 @@
           return;
         }
         const date = dateKey(start);
-        const st = pad(start.getHours()) + ':' + pad(start.getMinutes());
-        const et = pad(end.getHours()) + ':' + pad(end.getMinutes());
+        const st = pad(start.getHours()) + ':' + pad(start.getMinutes()) + ':' + pad(start.getSeconds());
+        const et = pad(end.getHours()) + ':' + pad(end.getMinutes()) + ':' + pad(end.getSeconds());
         data.shifts.push({
           id: uid(),
           date,
@@ -1375,6 +1412,9 @@
         $('splitRates').checked = !!data.splitRates;
         $('dayRate').value = data.dayRate;
         $('nightRate').value = data.nightRate;
+        $('pensionEnabled').checked = !!data.pensionEnabled;
+        $('pensionRate').value = Number(data.pensionRate) || 0;
+        $('pensionRate').disabled = !data.pensionEnabled;
         syncRateInputs();
         $('settingsModal').classList.remove('hidden');
       }
@@ -1409,6 +1449,8 @@
         const split = $('splitRates').checked;
         const dr = parseFloat($('dayRate').value);
         const nr = parseFloat($('nightRate').value);
+        const pensionEnabled = $('pensionEnabled').checked;
+        const pensionRate = parseFloat($('pensionRate').value);
 
         if (!Number.isFinite(th) || th <= 0) {
           toast('Enter a valid monthly hours target.');
@@ -1422,12 +1464,18 @@
           toast('Enter valid day and night hourly rates.');
           return;
         }
+        if (pensionEnabled && (!Number.isFinite(pensionRate) || pensionRate < 0 || pensionRate > 100)) {
+          toast('Enter a pension percentage between 0 and 100.');
+          return;
+        }
 
         data.targetHours = th;
         data.hourlyRate = hr;
         data.splitRates = split;
         data.dayRate = Number.isFinite(dr) && dr >= 0 ? dr : hr;
         data.nightRate = Number.isFinite(nr) && nr >= 0 ? nr : hr;
+        data.pensionEnabled = pensionEnabled;
+        data.pensionRate = Number.isFinite(pensionRate) ? pensionRate : 0;
 
         persist();
         closeSettings();
@@ -1671,6 +1719,7 @@
       on('settingsBtn', 'click', openSettings);
       on('closeSettings', 'click', closeSettings);
       on('splitRates', 'change', syncRateInputs);
+      on('pensionEnabled', 'change', () => { $('pensionRate').disabled = !$('pensionEnabled').checked; });
       on('payBreakdownMonth', 'change', e => { payBreakdownMonth = e.target.value; renderPayBreakdown(); });
       on('saveSettings', 'click', saveSettings);
       on('clearAllData', 'click', clearAllData);
